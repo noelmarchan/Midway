@@ -6,7 +6,7 @@ Status key: `[ ]` not started, `[x]` done.
 
 > **Do not deploy yet.** Do not deploy to Vercel (or anywhere else) until the owner says so. Creating the project and installing all dependencies and libraries is allowed and is the first step.
 
-## Current focus: Phase 6 Polish
+## Current focus: Phase 7 Beta
 
 - [x] Design the 5 screens in Google Stitch (mobile and desktop, with the motion intent from `DESIGN.md`) (implemented as an in-code Next.js design prototype using `DESIGN.md`)
 - [x] Check the Stitch designs against the tokens in `DESIGN.md` and update the file where they differ (verified the in-code prototype against the design tokens)
@@ -41,7 +41,7 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Screen 2 Create room: name, generate unguessable link token and short code, Copy and Share (R1)
 - [x] Live joined list on Create room
 - [x] Screen 3 Join: first name only, store participant ID in the browser, reopening the link returns the same person (R2)
-- [x] Location permission card right after joining (R3)
+- [x] Home location permission step after explicit tap, with a continue-without-location path; share the fresh session location only into a room (R3)
 - [x] Fallback: type an address (geocode) or drop a pin on the map (R3)
 - [x] Room full state at 10 people (R8)
 - [x] Expired or deleted room state
@@ -80,14 +80,15 @@ Status key: `[ ]` not started, `[x]` done.
 
 ## Phase 6: Polish
 
+- [x] Replace the sparse demo map tiles with a detailed OpenStreetMap street style while keeping Midway's glowing map effects
 - [x] Configure MapLibre's v6 worker asset URL for Next.js and Turbopack
 - [x] Verify the caller's Supabase access token in host-only API routes
 - [x] Surface safe Supabase auth failure details when a host API rejects a token
 - [x] Report network failures reaching Supabase Auth as retryable service errors instead of 401s
 - [x] Add authenticated table grants required by room creation and the host results flow, keeping row access constrained by RLS
-- [ ] Apply the pending table-privilege migration to the linked Supabase project
+- [x] Apply the table-privilege migration to the linked Supabase project (confirmed by owner)
 - [x] Fix participant insert RLS so a room's first member can join without room-read policy recursion
-- [ ] Apply the pending participant-insert RLS migration to the linked Supabase project
+- [x] Apply the participant-insert RLS migration to the linked Supabase project (confirmed by owner)
 - [x] Fix room creation so initial inserts do not depend on membership reads or a host-only update before the host exists
 - [x] Loading state: radar sweep and lines toward the midpoint
 - [x] Card stagger, counting number and ring animations
@@ -95,11 +96,12 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Light mode pass
 - [x] Accessibility pass: focus rings, contrast, text labels for traffic and status
 - [x] Error states on every screen
+- [x] Responsive layouts for Home, create, join, live room, results, confirmation, and modal across phone, tablet, and desktop breakpoints
 - [ ] Test on real phones (iOS Safari and Android Chrome) with location on and off
 
 ## Phase 7: Beta
 
-- [ ] Write `README.md` (install, env keys, run, deploy)
+- [x] Write `README.md` (install, env keys, run, deploy)
 - [ ] Write `PRIVACY.md` and show a short privacy note in the join flow
 - [ ] Run with 3 to 4 real groups, record notes in `DECISIONS.md`
 - [ ] Tune traffic thresholds and the warning rule

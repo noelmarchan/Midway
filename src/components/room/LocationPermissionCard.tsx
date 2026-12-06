@@ -16,7 +16,7 @@ export function LocationPermissionCard({
         <div><strong>Share your location</strong><p>We only use it for this room.</p></div>
       </div>
       <button className="primary-button full-button" onClick={onAllow} disabled={isLoading}>
-        <Navigation size={18} /> {isLoading ? "Getting location..." : "Allow location"}
+        <Navigation size={18} /> {isLoading ? "Sharing location..." : "Share location"}
       </button>
       <button className="text-button" onClick={onAddress}>Enter an address instead</button>
     </>

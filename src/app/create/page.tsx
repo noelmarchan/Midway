@@ -6,12 +6,14 @@ import { ArrowLeft, Copy, MapPin, Share2, Users } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createInviteToken, createShortCode } from "@/lib/room/token";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { getSessionLocation } from "@/lib/location/session";
 
 type CreatedRoom = {
   id: string;
   name: string;
   inviteToken: string;
   shortCode: string;
+  locationShared: boolean;
 };
 
 export default function CreateRoomPage() {
@@ -46,6 +48,7 @@ export default function CreateRoomPage() {
       const shortCode = createShortCode();
       const roomId = crypto.randomUUID();
       const participantId = crypto.randomUUID();
+      const sharedLocation = getSessionLocation();
 
       const { error: roomError } = await supabase
         .from("rooms")
@@ -69,7 +72,10 @@ export default function CreateRoomPage() {
           room_id: roomId,
           first_name: "Host",
           color: "#14B8A6",
-          status: "joined",
+          status: sharedLocation ? "location_shared" : "joined",
+          latitude: sharedLocation?.latitude ?? null,
+          longitude: sharedLocation?.longitude ?? null,
+          location_source: sharedLocation ? "gps" : null,
           auth_user_id: authData.user.id,
         });
 
@@ -83,6 +89,7 @@ export default function CreateRoomPage() {
         name,
         inviteToken,
         shortCode,
+        locationShared: Boolean(sharedLocation),
       });
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Could not create the room.");
@@ -175,8 +182,8 @@ export default function CreateRoomPage() {
             <div className="participant-list">
               <div className="participant-row">
                 <div className="avatar" style={{ background: "var(--participant-1)" }}>HO</div>
-                <div><strong>Host</strong><span>Joined</span></div>
-                <span className="status-chip">Joined</span>
+                <div><strong>Host</strong><span>{room.locationShared ? "Location shared" : "Joined"}</span></div>
+                <span className={`status-chip${room.locationShared ? " good" : ""}`}>{room.locationShared ? "Location shared" : "Joined"}</span>
               </div>
             </div>
           ) : (

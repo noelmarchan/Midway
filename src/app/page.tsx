@@ -2,15 +2,39 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useRef, useState } from "react";
-import { MapPin, Users, X } from "lucide-react";
+import { FormEvent, useRef, useState, useSyncExternalStore } from "react";
+import { LoaderCircle, MapPin, Navigation, Users, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { getLocationChoice, saveSessionLocation, skipSessionLocation } from "@/lib/location/session";
 
 export default function Home() {
   const router = useRouter();
   const [showJoin, setShowJoin] = useState(false);
   const [roomCode, setRoomCode] = useState("");
   const joinTriggerRef = useRef<HTMLButtonElement>(null);
+  const [locationGate, setLocationGate] = useState<"prompt" | "loading" | "error" | "ready">("prompt");
+  const locationChoice = useSyncExternalStore(() => () => {}, getLocationChoice, () => null);
+  const hasPassedLocationGate = locationGate === "ready" || locationChoice !== null;
+
+  function detectLocation() {
+    if (!navigator.geolocation) {
+      setLocationGate("error");
+      return;
+    }
+    setLocationGate("loading");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocationGate(saveSessionLocation(coords.latitude, coords.longitude) ? "ready" : "error");
+      },
+      () => setLocationGate("error"),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
+    );
+  }
+
+  function continueWithoutLocation() {
+    skipSessionLocation();
+    setLocationGate("ready");
+  }
 
   function closeJoinModal() {
     setShowJoin(false);
@@ -47,6 +71,22 @@ export default function Home() {
   }
 
   return (
+    !hasPassedLocationGate ? (
+      <main className="home-shell location-onboarding">
+        <header className="brand-bar" aria-label="Midway"><div className="brand-mark" aria-hidden="true"><MapPin size={18} strokeWidth={2.5} /></div><span>Midway</span><ThemeToggle /></header>
+        <section className="location-onboarding-content glass-card" aria-labelledby="location-onboarding-title">
+          <div className="location-onboarding-icon"><Navigation size={24} /></div>
+          <p className="eyebrow">Before you get started</p>
+          <h1 id="location-onboarding-title">Start with your location</h1>
+          <p>Allow location access so Midway can find a fair meeting place. Your location is saved for this browser session and shared only with rooms you create or join.</p>
+          {locationGate === "error" && <p className="error-message" role="alert">We couldn’t detect your location. Check browser permissions or continue without it.</p>}
+          <button className="primary-button full-button" type="button" onClick={detectLocation} disabled={locationGate === "loading"}>
+            {locationGate === "loading" ? <><LoaderCircle size={18} className="location-spinner" /> Detecting location…</> : <><Navigation size={18} /> Allow location</>}
+          </button>
+          <button className="text-button" type="button" onClick={continueWithoutLocation}>Continue without location</button>
+        </section>
+      </main>
+    ) : (
     <main className="home-shell">
       <header className="brand-bar" aria-label="Midway">
         <div className="brand-mark" aria-hidden="true">
@@ -126,5 +166,6 @@ export default function Home() {
         </div>
       )}
     </main>
+    )
   );
 }

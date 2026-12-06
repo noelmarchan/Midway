@@ -54,6 +54,7 @@ midway/
     │   ├── supabase/          client.ts (browser), server.ts (server)
     │   ├── fairness/          score.ts, rank.ts, traffic.ts, *.test.ts
     │   ├── openstreetmap/     places.ts, routes.ts, geocode.ts (server only)
+    │   ├── location/          session.ts (temporary Home-to-room location handoff)
     │   ├── room/              token.ts, participant.ts
     │   └── utils.ts
     ├── hooks/

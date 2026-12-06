@@ -394,7 +394,7 @@
 
 .invite-block { display: grid; gap: 12px; margin: 24px 0; }
 .invite-link { display: flex; align-items: center; gap: 8px; border: 1px solid var(--surface-border); border-radius: var(--radius-input-chip); padding: 6px 6px 6px 12px; }
-.invite-link code { flex: 1; overflow: hidden; }
+.invite-link code { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-button { width: 44px; height: 44px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid var(--surface-border); border-radius: var(--radius-full); background: var(--surface); color: var(--text); text-decoration: none; cursor: pointer; }
 .short-code { display: flex; justify-content: space-between; align-items: center; }
 .short-code strong { font-size: 20px; letter-spacing: 2px; }
@@ -487,6 +487,8 @@
 .join-modal {
   position: relative;
   width: min(420px, 100%);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
   padding: 24px;
 }
 
@@ -519,38 +521,62 @@
   right: 12px;
 }
 
+.location-onboarding { display: grid; grid-template-rows: auto 1fr; }
+.location-onboarding-content { width: min(480px, calc(100% - 40px)); align-self: center; justify-self: center; padding: clamp(24px, 5vw, 40px); }
+.location-onboarding-content h1 { margin: 12px 0; font-size: clamp(30px, 5vw, 42px); line-height: 1.05; }
+.location-onboarding-content > p:not(.eyebrow):not(.error-message) { color: var(--text-muted); line-height: 1.65; margin: 0 0 24px; }
+.location-onboarding-icon { width: 52px; height: 52px; display: grid; place-items: center; margin-bottom: 20px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary-text); }
+.location-spinner { animation: search-radar-sweep 1.2s linear infinite; }
+
 @media (max-width: 1023px) {
-  .home-content { grid-template-columns: 1fr; padding-top: 24px; }
+  .home-content { width: 100%; grid-template-columns: 1fr; padding-top: 24px; }
   .home-copy { padding-top: 16px; }
   .home-actions { max-width: none; }
   .map-preview { min-height: 42svh; }
-  .create-layout { grid-template-columns: 1fr; }
+  .create-layout { width: min(100%, 760px); grid-template-columns: 1fr; gap: 16px; }
   .room-layout, .results-layout, .confirmation-layout { grid-template-columns: 1fr; }
-  .room-map { position: absolute; inset: 64px 0 0; min-height: calc(100svh - 64px); }
-  .room-panel, .results-panel { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 56px; margin: 0; max-height: 48svh; }
-  .join-layout .room-panel { max-height: 52svh; }
-  .results-panel { overflow-y: auto; }
-  .confirmation-card { bottom: 70px; }
-  .design-switcher { bottom: 8px; }
+  .room-layout { position: relative; min-height: calc(100dvh - 64px); }
+  .room-layout > .map-shell { position: absolute; z-index: 0; inset: 0; min-height: 0; }
+  .room-layout > .map-shell .maplibre-live-map { height: 100%; min-height: 0; }
+  .room-panel, .results-panel { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); margin: 0; max-height: min(62dvh, 560px); overflow-y: auto; overscroll-behavior: contain; }
+  .join-layout .room-panel { max-height: min(68dvh, 600px); }
+  .confirmation-card { bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 560px) {
-  .brand-bar, .screen-header { height: 64px; padding: 0 16px; }
-  .home-content { min-height: calc(100svh - 64px); grid-template-columns: 1fr; align-content: end; padding: 16px 16px 24px; }
+  .brand-bar, .screen-header { height: 64px; min-height: 64px; padding: 0 16px; padding-top: env(safe-area-inset-top); }
+  .home-content { min-height: calc(100dvh - 64px); grid-template-columns: 1fr; align-content: end; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
   .home-copy { position: relative; z-index: 2; }
-  .home-copy h1 { font-size: 48px; }
+  .home-copy h1 { font-size: clamp(42px, 12vw, 52px); }
   .home-subtitle { font-size: 14px; }
-  .map-preview { position: absolute; inset: 64px 0 auto; height: 48svh; min-height: 320px; border: 0; border-radius: 0; }
+  .map-preview { position: absolute; inset: max(64px, calc(64px + env(safe-area-inset-top))) 0 auto; height: min(48dvh, 440px); min-height: 280px; border: 0; border-radius: 0; }
   .map-preview::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, var(--bg)); }
   .fairness-note { width: 88px; height: 88px; right: 16px; bottom: 16px; }
   .fairness-note strong { font-size: 26px; }
-  .create-layout { padding: 16px; }
+  .create-layout { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); min-height: calc(100dvh - 64px); align-content: start; }
   .create-form { padding: 20px 16px; }
+  .create-form h1 { font-size: clamp(30px, 9vw, 38px); }
+  .invite-link code { min-width: 0; font-size: 11px; }
+  .short-code { gap: 12px; }
+  .short-code strong { font-size: 18px; }
   .joined-panel { padding: 16px; }
   .room-header { padding: 0 12px; }
+  .room-header > div { min-width: 0; flex: 1; }
+  .room-header .eyebrow { max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .eta-list { grid-template-columns: 1fr; }
   .eta-row { grid-template-columns: 28px auto 8px auto; }
   .spot-main { grid-template-columns: 36px 1fr 56px; }
   .fairness-ring { width: 56px; height: 56px; }
-  .room-panel, .results-panel { max-height: 58svh; }
+  .room-panel, .results-panel { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-height: min(64dvh, 560px); padding: 18px 16px; }
+  .join-layout .room-panel { max-height: min(72dvh, 620px); }
+  .panel-heading { gap: 8px; }
+  .panel-heading h1, .panel-heading h2 { font-size: 22px; }
+  .location-onboarding-content { width: calc(100% - 32px); padding: 24px 20px; }
+  .location-onboarding-content h1 { font-size: 32px; }
+  .join-modal { padding: 24px 20px; }
+}
+
+@media (max-height: 700px) and (max-width: 1023px) {
+  .room-panel, .results-panel { max-height: 68dvh; }
+  .join-layout .room-panel { max-height: 76dvh; }
 }

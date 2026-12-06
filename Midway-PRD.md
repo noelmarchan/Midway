@@ -43,17 +43,19 @@ The two user roles are the host, who creates the room and decides, and the guest
 
 ```mermaid
 flowchart LR
-    A[Host creates room] --> B[Host shares link]
-    B --> C[Guests open link]
-    C --> D[Enter first name]
-    D --> E{Allow location?}
-    E -- yes --> F[Live room map]
-    E -- no --> G[Address or pin]
-    G --> F
-    F --> H[Host finds spots]
-    H --> I[Top 3 spots shown]
-    I --> J[Host chooses spot]
-    J --> K[All get directions]
+    A[Open Home] --> B{Allow location?}
+    B -- yes --> C[Save location in this browser session]
+    B -- no --> D[Continue without location]
+    C --> E[Create or join a room]
+    D --> E
+    E --> F{Share GPS in this room?}
+    F -- yes --> G[Live room map]
+    F -- no --> H[Address or pin]
+    H --> G
+    G --> I[Host finds spots]
+    I --> J[Top 3 spots shown]
+    J --> K[Host chooses spot]
+    K --> L[All get directions]
 ```
 
 Everyone opens the same reusable link; a guest who denies location types an address or drops a pin, and rejoins the same live room. Only the host starts the search and picks the spot.
@@ -66,7 +68,7 @@ Version 1 (P0) covers the 5 screens and the one-button flow; P1 and P2 are later
 | --- | --- | --- |
 | R1 | Host creates a room with a name and gets one reusable invite link and a short code (e.g. MID-4821) | P0 |
 | R2 | Guest joins with only a first name; the browser stores a participant ID so reopening the link returns them to their own spot | P0 |
-| R3 | After joining, the app asks for browser location right away; fallback is typing an address or dropping a pin | P0 |
+| R3 | Home offers browser location after an explicit user tap, with a continue-without-location path. Keep the fresh fix in this browser session for up to 30 minutes; share it only when creating or joining a room. If unavailable or declined, allow an address or pin fallback | P0 |
 | R4 | Live room map shows a glowing pin per person, appearing in real time, with a status per person (Joined, Location shared, Waiting) | P0 |
 | R5 | Only the host sees "Find meet-up spots"; guests see "Waiting for the host..." | P0 |
 | R6 | The app returns exactly 3 ranked spots with fairness score, per-person estimated ETA, distance and estimated/normal traffic label | P0 |
@@ -181,7 +183,7 @@ flowchart LR
 | Location denied or unavailable | Type an address or drop a pin on the map |
 | One person's trip is much longer | Warning on the card; suggest another spot |
 | No places found | Widen the search radius, then show a "no spots found" state |
-| Privacy of live locations | Collect location only after the person allows it; keep it only for the room; auto-delete after 24 hours or on confirmation |
+| Privacy of live locations | Collect location only after the person taps Allow; keep a temporary browser-session copy for up to 30 minutes, share it only with rooms they create or join, and auto-delete room data after 24 hours or on confirmation |
 | Unauthorized access to a room | Row-level security so only members of a room can read its data; unguessable link tokens |
 | Public-provider reliability or limits | Use caching, conservative request rates, server-side endpoints, and an attributable, production-capable routing provider if public demo limits become unsuitable |
 | Browser location needs HTTPS | Hosting on Vercel provides HTTPS; test on a phone through a secure tunnel |

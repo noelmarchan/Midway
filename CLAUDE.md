@@ -69,7 +69,7 @@ Run `pnpm lint`, `pnpm typecheck` and `pnpm test` before calling a task done.
 
 - Free public providers have attribution, caching, and usage-policy requirements. Keep provider endpoints server-side where possible and do not confuse estimated travel time with live traffic.
 - Never put real keys in any file that gets committed. Use `.env.local` and keep names listed in `.env.example`.
-- Collect location only after the person allows it. Store it only for the room.
+- Ask for location from Home only after an explicit tap. Keep a fresh fix in `sessionStorage` for at most 30 minutes; share it only when the person creates or joins a room. A person can continue without GPS and use the room's address or pin fallback. Room locations are deleted with the room after 24 hours or on confirmation.
 - Rooms and all their locations are deleted after 24 hours or when the host confirms.
 - RLS: only members of a room can read that room's rows. Link tokens are long and unguessable.
 

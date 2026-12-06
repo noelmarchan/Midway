@@ -32,7 +32,7 @@ export function MapView({
 
     mapRef.current = new maplibregl.Map({
       container: containerRef.current,
-      style: "https://demotiles.maplibre.org/style.json",
+      style: "https://tiles.openfreemap.org/styles/bright",
       center: [121.0244, 14.5547],
       zoom: 11,
       attributionControl: {},

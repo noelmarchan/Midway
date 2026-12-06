@@ -6,6 +6,8 @@ Design system for Midway. Use these tokens everywhere. Do not hard-code colors, 
 
 Clean, friendly, futuristic but not cluttered. Map first: the map fills the screen and panels float over it as frosted glass. Dark mode is the default; the header toggle switches to a saved light-mode preference.
 
+Use the OpenFreeMap Bright OpenStreetMap style for detailed, recognizable streets and place labels. Keep the anime-inspired energy in Midway's glowing participant pins, animated search radar, and colored spot markers rather than obscuring map details.
+
 ## Color tokens
 
 | Token | Dark | Light | Use |
@@ -60,9 +62,11 @@ If `backdrop-filter` is unsupported, fall back to a solid `--bg` at 92% opacity.
 
 ## Layout
 
+- Home starts with an explicit location permission step and a clear continue-without-location option. Never open the browser permission dialog automatically.
 - **Mobile (default):** full-screen map, bottom sheet for content. The sheet has a drag handle and 2 snap points (peek, expanded).
 - **Desktop (1024 px and up):** map fills the right side; a 400 px left panel holds controls and results.
 - Safe-area insets respected on phones.
+- Home, create, join, live-room, results, confirmation, and modal layouts must fit narrow phones, short screens, tablets, and desktop widths without horizontal overflow.
 
 ## Motion
 

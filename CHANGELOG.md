@@ -6,6 +6,7 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Fixed
 
+- Replaced the sparse MapLibre demo basemap with OpenFreeMap Bright for clearer streets and place labels; retained participant glow and search effects.
 - Reported Supabase Auth fetch failures as retryable 503 responses, keeping them distinct from invalid caller tokens.
 - Added token-free auth failure details to host API responses to distinguish missing tokens from Supabase-rejected tokens.
 - Fixed live-room MapLibre worker loading with an explicit bundled worker URL, and fixed host API authentication to verify the supplied Supabase access token.
@@ -15,6 +16,9 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Added
 
+- Added the project README with local setup, Supabase migrations and auth, environment variables, scripts, deployment steps, and version 1 behavior.
+- Added a Home location permission step with an explicit user action, a 30-minute session-only location handoff into created or joined rooms, and a continue-without-location path.
+- Expanded phone and tablet layouts across Home, create, join, live room, results, confirmation, and the join modal; added safe-area spacing and short-screen map sheet sizing.
 - Added reusable, retryable error states for room loading and incomplete results, a route-level runtime error screen, and surfaced location-save failures through the location fallback state.
 - Completed an accessibility pass with keyboard-operable ranked map markers, visible pressed state, 44px map controls and marker targets, modal Escape/focus handling, and higher-contrast text tokens.
 - Added a persistent dark/light theme toggle across the home, create-room, and room screens; tuned light-mode input, map fallback, modal, and button colors.
@@ -29,6 +33,7 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 - Added the top three ranked spot cards with a Fairest label, fairness score, per-person estimated ETA and distance, and explicit no-live-traffic labeling.
 - Added ranked spot markers to the room map, framed alongside participant pins, and load saved results into the live room client.
 - Supabase project linked and local CLI configuration initialized for project `czosvtwsngjltwsstfdl`.
+- Confirmed with the owner that the pending authenticated table-privilege and participant-insert RLS migrations were applied to the linked Supabase project.
 - Enabled Supabase anonymous sign-ins for guest participants.
 - Added the hosted Supabase core schema migration for `rooms`, `participants`, and `results`.
 - Added hosted RLS policies for room membership and host-only room/result changes.

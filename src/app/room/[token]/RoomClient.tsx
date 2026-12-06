@@ -13,6 +13,7 @@ import { SpotCard } from "@/components/results/SpotCard";
 import { ConfirmView } from "@/components/results/ConfirmView";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ErrorState } from "@/components/feedback/ErrorState";
+import { getSessionLocation } from "@/lib/location/session";
 
 export default function RoomClient({ token }: { token: string }) {
   const { room, participants, results, ownParticipant, loadState, loadError, retryLoadRoom, joinRoom, updateLocation, findSpots, chooseSpot } = useRealtimeRoom(token);
@@ -20,6 +21,7 @@ export default function RoomClient({ token }: { token: string }) {
   const [firstName, setFirstName] = useState("");
   const [showAddress, setShowAddress] = useState(false);
   const [joinError, setJoinError] = useState("");
+  const [isSharingLocation, setIsSharingLocation] = useState(false);
   const [findError, setFindError] = useState("");
   const [isFinding, setIsFinding] = useState(false);
   const [selectedSpotId, setSelectedSpotId] = useState<string | undefined>();
@@ -99,12 +101,25 @@ export default function RoomClient({ token }: { token: string }) {
             {firstName.trim() ? (
               !showAddress ? (
                 <LocationPermissionCard
-                  onAllow={() => requestLocation(async (latitude, longitude) => {
-                    const participant = await joinRoom(firstName);
-                    if (participant) await updateLocation(latitude, longitude, "gps", participant);
-                  })}
+                  onAllow={() => {
+                    const cached = getSessionLocation();
+                    const shareLocation = async (latitude: number, longitude: number) => {
+                      setIsSharingLocation(true);
+                      setJoinError("");
+                      try {
+                        const participant = await joinRoom(firstName);
+                        if (participant) await updateLocation(latitude, longitude, "gps", participant);
+                      } catch (error) {
+                        setJoinError(error instanceof Error ? error.message : "Could not share your location.");
+                      } finally {
+                        setIsSharingLocation(false);
+                      }
+                    };
+                    if (cached) void shareLocation(cached.latitude, cached.longitude);
+                    else requestLocation(shareLocation);
+                  }}
                   onAddress={() => setShowAddress(true)}
-                  isLoading={locationState === "loading"}
+                  isLoading={locationState === "loading" || isSharingLocation}
                 />
               ) : (
                 <AddressFallback
