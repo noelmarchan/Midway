@@ -14,6 +14,7 @@ export function useRealtimeRoom(lookup: string) {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadRoom = useCallback(async () => {
+    try {
     const { data: rooms, error } = await supabase.rpc("lookup_room", { p_lookup: lookup });
     if (error) {
       setLoadError("We couldn't connect to this room. Check your connection and try again.");
@@ -63,6 +64,10 @@ export function useRealtimeRoom(lookup: string) {
 
     setLoadError(null);
     setLoadState(found.status === "expired" || found.expires_at <= new Date().toISOString() ? "expired" : "ready");
+    } catch {
+      setLoadError("We couldn't reach the room service. Check your connection and try again.");
+      setLoadState("error");
+    }
   }, [lookup, supabase]);
 
   async function joinRoom(firstName: string): Promise<Participant | null> {

@@ -63,10 +63,27 @@ export default function Home() {
 
   function joinRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const code = roomCode.trim().toUpperCase().replace(/\s+/g, "-");
+    const enteredValue = roomCode.trim();
+    let lookup = enteredValue;
 
-    if (code) {
-      router.push(`/room/${encodeURIComponent(code)}`);
+    try {
+      const pastedUrl = new URL(enteredValue, window.location.origin);
+      const roomPath = pastedUrl.pathname.match(/\/room\/([^/]+)\/?$/i);
+      if (roomPath) lookup = decodeURIComponent(roomPath[1]);
+    } catch {
+      // Treat non-URL input as a room code or invite token.
+    }
+
+    lookup = lookup.trim();
+    if (/^[a-f\d]{64}$/i.test(lookup)) {
+      lookup = lookup.toLowerCase();
+    } else {
+      lookup = lookup.toUpperCase().replace(/[\s–—]+/g, "-");
+      if (/^[A-Z\d]{4}$/.test(lookup)) lookup = `MID-${lookup}`;
+    }
+
+    if (lookup) {
+      router.push(`/room/${encodeURIComponent(lookup)}`);
     }
   }
 
@@ -150,12 +167,12 @@ export default function Home() {
             </button>
             <p className="eyebrow">Have a code?</p>
             <h2 id="join-title">Join a meet-up</h2>
-            <label htmlFor="room-code">Room code</label>
+            <label htmlFor="room-code">Room code or invite link</label>
             <input
               id="room-code"
               value={roomCode}
               onChange={(event) => setRoomCode(event.target.value)}
-              placeholder="MID-4821"
+              placeholder="MID-P9WY or paste invite link"
               autoComplete="off"
               autoFocus
             />

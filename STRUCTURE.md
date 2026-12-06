@@ -35,7 +35,8 @@ midway/
     │   │   └── page.tsx       Screen 2: Create room (host)
     │   ├── room/
     │   │   └── [token]/
-    │   │       └── page.tsx   Screens 3 to 5, chosen by room status and role
+    │   │       ├── page.tsx   Screens 3 to 5, chosen by room status and role
+    │   │       └── loading.tsx invite-route loading state
     │   └── api/
     │       ├── find-spots/
     │       │   └── route.ts   host only: fairness scoring, saves top 3

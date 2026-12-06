@@ -379,13 +379,14 @@
 
 .create-layout {
   display: grid;
-  grid-template-columns: 1fr 0.85fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
   gap: 24px;
   align-items: start;
   padding: 32px clamp(20px, 5vw, 64px);
 }
 
 .create-form, .joined-panel, .room-panel { padding: 24px; }
+.create-form, .joined-panel { min-width: 0; }
 .create-form h1 { font-size: 36px; }
 .create-form label, .room-panel label { display: block; margin: 20px 0 8px; font-weight: 700; }
 .create-form input, .room-panel input {
@@ -533,7 +534,7 @@
   .home-copy { padding-top: 16px; }
   .home-actions { max-width: none; }
   .map-preview { min-height: 42svh; }
-  .create-layout { width: min(100%, 760px); grid-template-columns: 1fr; gap: 16px; }
+  .create-layout { width: min(100%, 760px); grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .room-layout, .results-layout, .confirmation-layout { grid-template-columns: 1fr; }
   .room-layout { position: relative; min-height: calc(100dvh - 64px); }
   .room-layout > .map-shell { position: absolute; z-index: 0; inset: 0; min-height: 0; }
@@ -554,7 +555,7 @@
   .fairness-note { width: 88px; height: 88px; right: 16px; bottom: 16px; }
   .fairness-note strong { font-size: 26px; }
   .create-layout { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); min-height: calc(100dvh - 64px); align-content: start; }
-  .create-form { padding: 20px 16px; }
+  .create-form, .joined-panel { width: 100%; padding: 20px 16px; }
   .create-form h1 { font-size: clamp(30px, 9vw, 38px); }
   .invite-link code { min-width: 0; font-size: 11px; }
   .short-code { gap: 12px; }
