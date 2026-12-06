@@ -4,7 +4,7 @@ Date: 2026-12-06
 
 ## Overview
 
-Midway is a mobile-first web app that takes everyone's current location from one shared link and suggests the 3 meet-up spots with the fairest travel time, using live traffic instead of the geographic midpoint.
+Midway is a mobile-first web app that takes everyone's current location from one shared link and suggests the 3 meet-up spots with the fairest estimated road travel time instead of the geographic midpoint. Version 1 uses free, open mapping and routing services and does not use a paid map or traffic provider.
 
 **Problem.** Groups of friends and family argue about where to meet, and the "middle" on a map is often a 40-minute drive for one person and 15 for another once traffic is counted.
 
@@ -14,7 +14,7 @@ Midway is a mobile-first web app that takes everyone's current location from one
 
 - A guest goes from opening the link to sharing location in 2 taps, with no signup.
 - Everyone sees the same live room, with pins appearing as people join.
-- The top 3 spots balance travel time for 3 to 10 people, with live traffic.
+- The top 3 spots balance estimated road travel time for 3 to 10 people.
 - The interface feels modern: smooth motion, glass panels, glowing pins.
 
 ### Non-goals for version 1
@@ -69,7 +69,7 @@ Version 1 (P0) covers the 5 screens and the one-button flow; P1 and P2 are later
 | R3 | After joining, the app asks for browser location right away; fallback is typing an address or dropping a pin | P0 |
 | R4 | Live room map shows a glowing pin per person, appearing in real time, with a status per person (Joined, Location shared, Waiting) | P0 |
 | R5 | Only the host sees "Find meet-up spots"; guests see "Waiting for the host..." | P0 |
-| R6 | The app returns exactly 3 ranked spots with fairness score, per-person ETA, distance and traffic level | P0 |
+| R6 | The app returns exactly 3 ranked spots with fairness score, per-person estimated ETA, distance and estimated/normal traffic label | P0 |
 | R7 | Host taps "Choose this spot"; everyone sees the confirmation with a "Leave by" time and an "Open in Maps" button | P0 |
 | R8 | Room size capped at 10; an 11th person sees "Room is full" | P0 |
 | R9 | Rooms and all locations are deleted after 24 hours or after the host confirms | P0 |
@@ -82,11 +82,11 @@ Version 1 (P0) covers the 5 screens and the one-button flow; P1 and P2 are later
 
 ## Fairness algorithm
 
-The app ranks candidate places by how even and how short everyone's live-traffic trip is, then returns the best 3. It runs on the server so API keys stay hidden.
+The app ranks candidate places by how even and how short everyone's estimated road trip is, then returns the best 3. It runs on the server so provider requests remain controlled and external API usage stays cacheable.
 
 1. **Find the search area.** Compute the centroid of all participant locations and search around it, widening the radius if too few places are found.
-2. **Get candidates.** Pull about 10 to 15 open places (cafes, restaurants, malls, parks) from the Google Places API near that area.
-3. **Get travel times.** Send all participants and all candidates in one Google Routes API route-matrix request with traffic-aware routing. Result: an ETA for every person to every place.
+2. **Get candidates.** Pull about 10 to 15 open places (malls, restaurants, parks, plazas, cinemas and public landmarks) from Overpass/OpenStreetMap near that area.
+3. **Get travel times.** Send participants and candidates to OSRM or a self-hosted Valhalla routing service in a route-matrix request. Result: an estimated road ETA for every person to every place.
 4. **Score each candidate.** Rank by these keys in order:
     1. Lowest longest trip, so no one travels far more than the rest.
     2. Smallest gap between the fastest and slowest traveler.
@@ -99,9 +99,9 @@ The fairness score shown on each card is a 0 to 100 value that falls as the gap 
 score = 100 \times \left(1 - \frac{t_{max} - t_{min}}{t_{max}}\right)
 ```
 
-Here t_max and t_min are the longest and shortest ETA among participants for that place. Traffic level per person is green, amber or red from the ratio of traffic-aware time to free-flow time (thresholds to be set in testing).
+Here t_max and t_min are the longest and shortest estimated ETA among participants for that place. Version 1 does not claim live traffic: it may label delays as Estimated, Normal or unavailable. Live traffic levels require an optional paid provider upgrade and are not a version 1 requirement.
 
-**Warning rule.** If one person's trip is much longer than the others at every candidate, the results show a note such as "Ben's trip is much longer, try another spot".
+**Warning rule.** If one person's estimated trip is much longer than the others at every candidate, the results show a note such as "Ben's trip is much longer, try another spot".
 
 ## Screens and UX
 
@@ -135,19 +135,21 @@ Dark mode by default with a light option. Teal primary, warm orange accent for t
 
 ## Tech stack and architecture
 
-The browser app talks to Supabase for the live room and to one server route for scoring; only that route calls Google Places and Routes.
+The browser app talks to Supabase for the live room and to server routes for place search and scoring. Browser GPS supplies participant coordinates. MapLibre renders OpenStreetMap data, Overpass supplies candidates, Nominatim provides address geocoding, and OSRM or Valhalla provides estimated road routes.
 
 ```mermaid
 flowchart LR
-    B[Browser app<br/>Next.js, Tailwind,<br/>Framer Motion, Maps JS]
-    S[Server API route<br/>Fairness scoring<br/>Vercel, holds API keys]
+    B[Browser app<br/>Next.js, Tailwind,<br/>MapLibre, Framer Motion]
+    S[Server API route<br/>Fairness scoring<br/>OpenStreetMap providers]
     D[(Supabase<br/>Postgres, Realtime,<br/>anonymous auth,<br/>24h auto-delete)]
-    P[Google Places API<br/>candidate spots]
-    R[Google Routes API<br/>route matrix with traffic]
+    P[Overpass<br/>candidate places]
+    G[Nominatim<br/>address geocoding]
+    R[OSRM or Valhalla<br/>estimated road routes]
     B -- find spots --> S
     B <-- live room data --> D
     S <-- read and save --> D
     S --> P
+    S --> G
     S --> R
 ```
 
@@ -155,10 +157,10 @@ flowchart LR
 | --- | --- | --- |
 | Frontend | Next.js (React), TypeScript, Tailwind CSS, shadcn/ui | One codebase for a mobile-first web app with link previews |
 | Animation | Framer Motion, canvas-confetti | Staggered cards, spring easing, counting score ring, confirmation burst |
-| Map | Google Maps JavaScript API, or Mapbox GL JS for darker visuals | Traffic layer and place data; glowing pins and animated routes |
+| Map | MapLibre GL JS with OpenStreetMap tiles | Free interactive map; glowing pins and animated routes |
 | Realtime and database | Supabase (Postgres, Realtime, anonymous auth) | Live pins, guests without signup, row-level security |
-| Scoring | Next.js API route or Supabase Edge Function | Keeps API keys server-side |
-| Places and travel time | Google Places API (New), Google Routes API route matrix | Candidate spots and traffic-aware ETAs in one request |
+| Scoring | Next.js API route | Keeps provider calls and data aggregation server-side |
+| Places and travel time | Overpass for candidates; OSRM or Valhalla for estimated road routes | Open place data and road-distance ETAs, with no live-traffic guarantee |
 | Hosting | Vercel and Supabase hosted | HTTPS by default; free tiers to start |
 
 **Data model (version 1)**
@@ -181,7 +183,7 @@ flowchart LR
 | No places found | Widen the search radius, then show a "no spots found" state |
 | Privacy of live locations | Collect location only after the person allows it; keep it only for the room; auto-delete after 24 hours or on confirmation |
 | Unauthorized access to a room | Row-level security so only members of a room can read its data; unguessable link tokens |
-| API cost (Places and Routes are paid after the free credit) | One route-matrix call per search, 10 to 15 candidates, cached results, a budget alert |
+| Public-provider reliability or limits | Use caching, conservative request rates, server-side endpoints, and an attributable, production-capable routing provider if public demo limits become unsuitable |
 | Browser location needs HTTPS | Hosting on Vercel provides HTTPS; test on a phone through a secure tunnel |
 
 ## Metrics, milestones and open questions
@@ -209,7 +211,7 @@ Targets are proposals to confirm before launch.
 
 ### Open questions
 
-- [ ] Google Maps for both map and data, or Mapbox for visuals and Google for data?
+- [x] Map provider and data approach: MapLibre GL JS with OpenStreetMap, Overpass, Nominatim and OSRM/Valhalla; no paid provider in version 1.
 - [ ] Which region and place types come first for beta?
 - [ ] Should the host be able to pick "equal time" or "least total" in version 1?
 - [ ] Is a meet-time field needed in version 1 or only "now"?

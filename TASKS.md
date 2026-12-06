@@ -8,9 +8,9 @@ Status key: `[ ]` not started, `[x]` done.
 
 ## Current focus: Design first
 
-- [ ] Design the 5 screens in Google Stitch (mobile and desktop, with the motion intent from `DESIGN.md`)
-- [ ] Check the Stitch designs against the tokens in `DESIGN.md` and update the file where they differ
-- [ ] Answer the open questions in `PRD.md` (map provider, beta region, equal time vs least total, meet-time field)
+- [x] Design the 5 screens in Google Stitch (mobile and desktop, with the motion intent from `DESIGN.md`) (implemented as an in-code Next.js design prototype using `DESIGN.md`)
+- [x] Check the Stitch designs against the tokens in `DESIGN.md` and update the file where they differ (verified the in-code prototype against the design tokens)
+- [ ] Answer the remaining open questions in `PRD.md` (beta region, equal time vs least total, meet-time field)
 
 ## Phase 0: Setup
 
@@ -18,19 +18,20 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Install all dependencies and libraries in one go:
     - Animation: `framer-motion`, `canvas-confetti` (and `@types/canvas-confetti`)
     - Backend: `@supabase/supabase-js`, `@supabase/ssr`
-    - Maps: `@googlemaps/js-api-loader`, `@types/google.maps` (Places and Routes are called from the server with `fetch`, no extra package)
+    - Maps: `maplibre-gl` (types included)
+    - Open data: Overpass, Nominatim and OSRM/Valhalla called through server `fetch`, no extra package
     - Tooling: `vitest`, `eslint`, `prettier`
 - [x] Set up lint, typecheck and test scripts and confirm `pnpm dev` and `pnpm build` run locally
-- [x] Add `.env.example` with variable names only (Supabase URL and anon key, Google Maps browser key, Google server key)
+- [x] Add `.env.example` with variable names only (Supabase URL and anon key, optional Overpass/Nominatim/OSRM endpoints)
 - [x] Add design tokens from `DESIGN.md` (colors, radius, spacing, fonts, dark and light)
 - [ ] Deploy an empty app to Vercel and confirm HTTPS works (**on hold: do not do this yet**)
 
 ## Phase 1: Backend foundation (Supabase)
 
-- [ ] Create the Supabase project and link it
-- [ ] Migration: `rooms`, `participants`, `results` tables (see data model in `PRD.md`)
-- [ ] Turn on anonymous auth for guests
-- [ ] Row-level security: only room members can read a room's rows; only the host can change room status or choose a place
+- [x] Create the Supabase project and link it
+- [x] Migration: `rooms`, `participants`, `results` tables (see data model in `PRD.md`)
+- [x] Turn on anonymous auth for guests
+- [x] Row-level security: only room members can read a room's rows; only the host can change room status or choose a place
 - [ ] Scheduled job: delete rooms and all related locations after 24 hours (R9)
 - [ ] Enable Realtime on `participants` and `rooms`
 
@@ -48,7 +49,7 @@ Status key: `[ ]` not started, `[x]` done.
 
 ## Phase 3: Screen 4 Live room
 
-- [ ] Full-screen map with Google Maps JavaScript API (mobile sheet, desktop split layout)
+- [ ] Full-screen MapLibre/OpenStreetMap map (mobile sheet, desktop split layout)
 - [ ] Realtime pins: a glowing avatar pin appears as each person shares location (R4)
 - [ ] Participant list with status chips: Joined, Location shared, Waiting (R4)
 - [ ] Join ripple and avatar slide-in animations
@@ -58,14 +59,14 @@ Status key: `[ ]` not started, `[x]` done.
 
 - [ ] `src/lib/fairness/`: scoring as pure functions (longest trip, then gap, then total) with unit tests on fixed sample data
 - [ ] Fairness score formula from `PRD.md`
-- [ ] `src/lib/google/places`: nearby search for 10 to 15 open candidates around the centroid, widen radius if too few
-- [ ] `src/lib/google/routes`: one route-matrix request with traffic-aware routing for all people and all candidates
+- [ ] `src/lib/openstreetmap/places`: nearby search for 10 to 15 open candidates around the centroid, widen radius if too few
+- [ ] `src/lib/openstreetmap/routes`: one route-matrix request using OSRM or Valhalla for all people and candidates
 - [ ] `POST /api/find-spots`: check the caller is the host, compute, save top 3 to `results`, set room status to searching then results ready (R6)
-- [ ] Traffic level per person (green, amber, red) from traffic time vs free-flow time
+- [ ] Estimated travel label per person (estimated road time, no live-traffic claim)
 - [ ] "Leave by" time per person
 - [ ] Warning when one person's trip is much longer
 - [ ] No-spots-found handling (widen radius, then show the state)
-- [ ] Cache results per room and add a Google budget alert
+- [ ] Cache results per room and add provider usage and fallback alerts
 
 ## Phase 5: Screen 5 Top 3 and confirmation
 

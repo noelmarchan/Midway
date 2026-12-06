@@ -52,7 +52,7 @@ midway/
     ├── lib/
     │   ├── supabase/          client.ts (browser), server.ts (server)
     │   ├── fairness/          score.ts, rank.ts, traffic.ts, *.test.ts
-    │   ├── google/            places.ts, routes.ts, geocode.ts (server only)
+    │   ├── openstreetmap/     places.ts, routes.ts, geocode.ts (server only)
     │   ├── room/              token.ts, participant.ts
     │   └── utils.ts
     ├── hooks/
@@ -87,7 +87,7 @@ Host-only buttons are hidden for guests in the UI and also rejected on the serve
 | A server endpoint | `src/app/api/<name>/route.ts` |
 | A reusable visual piece | `src/components/<area>/` |
 | Scoring or ranking logic | `src/lib/fairness/` with a test beside it |
-| A call to Google Places, Routes or Geocoding | `src/lib/google/` (server only) |
+| A call to Overpass, OSRM/Valhalla or Nominatim | `src/lib/openstreetmap/` (server only) |
 | A database change | a new file in `supabase/migrations/` |
 | A shared animation setting | `src/components/motion/` |
 | A color, radius or spacing value | `src/app/globals.css` tokens, and `DESIGN.md` |
@@ -95,7 +95,7 @@ Host-only buttons are hidden for guests in the UI and also rejected on the serve
 
 ## Rules
 
-- Files in `src/lib/google/` are imported only by server code. Never import them in a client component.
+- Files in `src/lib/openstreetmap/` are imported only by server code. Never import them in a client component.
 - Components never call Supabase or Google directly for scoring; they use hooks or the API routes.
 - Naming: components in `PascalCase.tsx`, hooks as `useThing.ts`, everything else in `kebab-case.ts` or `camelCase.ts` consistently within a folder.
 - One component per file. Keep a component under about 150 lines; split it if it grows.
