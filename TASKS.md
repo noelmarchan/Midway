@@ -82,6 +82,8 @@ Status key: `[ ]` not started, `[x]` done.
 
 - [x] Configure MapLibre's v6 worker asset URL for Next.js and Turbopack
 - [x] Verify the caller's Supabase access token in host-only API routes
+- [x] Surface safe Supabase auth failure details when a host API rejects a token
+- [x] Report network failures reaching Supabase Auth as retryable service errors instead of 401s
 - [x] Add authenticated table grants required by room creation and the host results flow, keeping row access constrained by RLS
 - [ ] Apply the pending table-privilege migration to the linked Supabase project
 - [x] Fix participant insert RLS so a room's first member can join without room-read policy recursion

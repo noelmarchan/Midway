@@ -11,11 +11,18 @@ export async function POST(request: NextRequest) {
   if (!roomId) return NextResponse.json({ error: "Room ID is required." }, { status: 400 });
 
   const accessToken = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!accessToken) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  if (!accessToken) return NextResponse.json({ error: "No bearer access token was provided." }, { status: 401 });
 
   const supabase = createSupabaseServerClient(accessToken);
   const { data: authData, error: authError } = await supabase.auth.getUser(accessToken);
-  if (authError || !authData.user) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  if (authError || !authData.user) {
+    const authUnavailable = authError?.name === "AuthRetryableFetchError";
+    return NextResponse.json({
+      error: authUnavailable ? "Could not reach Supabase Auth from the server." : "Unauthorized.",
+      reason: authError?.message ?? "Supabase did not return a user for this token.",
+      code: authError?.code ?? null,
+    }, { status: authUnavailable ? 503 : 401 });
+  }
 
   const { data: room, error: roomError } = await supabase
     .from("rooms")

@@ -6,6 +6,8 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Fixed
 
+- Reported Supabase Auth fetch failures as retryable 503 responses, keeping them distinct from invalid caller tokens.
+- Added token-free auth failure details to host API responses to distinguish missing tokens from Supabase-rejected tokens.
 - Fixed live-room MapLibre worker loading with an explicit bundled worker URL, and fixed host API authentication to verify the supplied Supabase access token.
 - Reworked participant-join RLS to check room status, expiry, and capacity through a narrowly scoped security-definer function, allowing the host's first participant insert without opening room reads.
 - Added the missing authenticated table privileges for rooms, participants, and results while retaining RLS controls; added the host-only results delete policy required when recalculating spots.
