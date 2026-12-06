@@ -4,8 +4,28 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed live-room MapLibre worker loading with an explicit bundled worker URL, and fixed host API authentication to verify the supplied Supabase access token.
+- Reworked participant-join RLS to check room status, expiry, and capacity through a narrowly scoped security-definer function, allowing the host's first participant insert without opening room reads.
+- Added the missing authenticated table privileges for rooms, participants, and results while retaining RLS controls; added the host-only results delete policy required when recalculating spots.
+- Fixed room creation RLS failures by assigning generated room and host participant IDs up front, avoiding a pre-membership `RETURNING` read and the circular host update.
+
 ### Added
 
+- Added reusable, retryable error states for room loading and incomplete results, a route-level runtime error screen, and surfaced location-save failures through the location fallback state.
+- Completed an accessibility pass with keyboard-operable ranked map markers, visible pressed state, 44px map controls and marker targets, modal Escape/focus handling, and higher-contrast text tokens.
+- Added a persistent dark/light theme toggle across the home, create-room, and room screens; tuned light-mode input, map fallback, modal, and button colors.
+- Added reduced-motion handling across participant rows, result cards, fairness rings, search radar, map pins, confirmation glow, and confetti.
+- Added staggered spot-card entrances and animated fairness ring and score count-up, with immediate final values for reduced-motion users.
+- Added the shared search loading state with an animated radar sweep and participant-colored lines converging on the room midpoint.
+- Completed Phase 5 room confirmation sync: the rooms Realtime event reloads the selected place for joined members, switching their screens to the shared confirmation.
+- Added a one-time confetti burst and glowing confirmation checkmark; confetti is skipped when reduced motion is requested.
+- Added the confirmed spot view with per-person leave-by times and an Open in Maps directions link; room updates carry the selected spot to each member.
+- Added a host-verified choose-spot API that stores the selected result and confirms the room; only the host sees the selection action.
+- Added selectable result cards that draw dashed, participant-colored straight-line map guides to the selected spot, with an explicit label that these are not road routes.
+- Added the top three ranked spot cards with a Fairest label, fairness score, per-person estimated ETA and distance, and explicit no-live-traffic labeling.
+- Added ranked spot markers to the room map, framed alongside participant pins, and load saved results into the live room client.
 - Supabase project linked and local CLI configuration initialized for project `czosvtwsngjltwsstfdl`.
 - Enabled Supabase anonymous sign-ins for guest participants.
 - Added the hosted Supabase core schema migration for `rooms`, `participants`, and `results`.

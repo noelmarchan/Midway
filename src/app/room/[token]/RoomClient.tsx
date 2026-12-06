@@ -9,15 +9,23 @@ import { ParticipantList } from "@/components/room/ParticipantList";
 import { LocationPermissionCard } from "@/components/room/LocationPermissionCard";
 import { AddressFallback } from "@/components/room/AddressFallback";
 import { MapView } from "@/components/map/MapView";
+import { SpotCard } from "@/components/results/SpotCard";
+import { ConfirmView } from "@/components/results/ConfirmView";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { ErrorState } from "@/components/feedback/ErrorState";
 
 export default function RoomClient({ token }: { token: string }) {
-  const { room, participants, ownParticipant, loadState, joinRoom, updateLocation, findSpots } = useRealtimeRoom(token);
+  const { room, participants, results, ownParticipant, loadState, loadError, retryLoadRoom, joinRoom, updateLocation, findSpots, chooseSpot } = useRealtimeRoom(token);
   const { state: locationState, requestLocation } = useGeolocation();
   const [firstName, setFirstName] = useState("");
   const [showAddress, setShowAddress] = useState(false);
   const [joinError, setJoinError] = useState("");
   const [findError, setFindError] = useState("");
   const [isFinding, setIsFinding] = useState(false);
+  const [selectedSpotId, setSelectedSpotId] = useState<string | undefined>();
+  const activeSpotId = selectedSpotId ?? results[0]?.id;
+  const [chooseError, setChooseError] = useState("");
+  const [choosingSpotId, setChoosingSpotId] = useState<string | null>(null);
 
   async function join() {
     if (!firstName.trim()) {
@@ -44,6 +52,18 @@ export default function RoomClient({ token }: { token: string }) {
     }
   }
 
+  async function handleChooseSpot(resultId: string) {
+    setChoosingSpotId(resultId);
+    setChooseError("");
+    try {
+      await chooseSpot(resultId);
+    } catch (error) {
+      setChooseError(error instanceof Error ? error.message : "Could not choose this spot.");
+    } finally {
+      setChoosingSpotId(null);
+    }
+  }
+
   async function shareRoom() {
     if (!room) return;
     const url = `${window.location.origin}/room/${room.invite_token}`;
@@ -52,6 +72,9 @@ export default function RoomClient({ token }: { token: string }) {
   }
 
   if (loadState === "loading") return <RoomLoadingState />;
+  if (loadState === "error") {
+    return <main className="screen-shell"><ErrorState title="Couldn't open this room" message={loadError ?? "Check your connection and try again."} onRetry={() => void retryLoadRoom()} /></main>;
+  }
   if (loadState === "expired") return <ExpiredState />;
   if (loadState === "full") return <RoomFullState />;
   if (!room) return <ExpiredState />;
@@ -62,6 +85,7 @@ export default function RoomClient({ token }: { token: string }) {
         <Link className="icon-button" href="/" aria-label="Back home"><ArrowLeft size={20} /></Link>
         <div><span className="eyebrow">{room.name}</span><strong>{room.short_code}</strong></div>
         <button className="icon-button" aria-label="Share room" onClick={shareRoom}><Share2 size={18} /></button>
+        <ThemeToggle />
       </header>
 
       {!ownParticipant ? (
@@ -100,13 +124,50 @@ export default function RoomClient({ token }: { token: string }) {
         </section>
       ) : (
         <section className="room-layout">
-          <aside className="room-panel glass-card live-panel">
+          {room.status === "confirmed" && room.chosen_place ? (
+            <ConfirmView spot={room.chosen_place} participants={participants} />
+          ) : room.status === "confirmed" ? (
+            <ErrorState inline title="Couldn't load the confirmation" message="The room is confirmed, but its selected spot hasn't loaded yet." onRetry={() => void retryLoadRoom()} retryLabel="Reload confirmation" />
+          ) : room.status === "results" && results.length !== 3 ? (
+            <ErrorState
+              inline
+              title="Couldn't load the three spots"
+              message="The saved results are incomplete or unavailable. Reload them or run the search again."
+              onRetry={() => room.host_participant_id === ownParticipant.id ? void handleFindSpots() : void retryLoadRoom()}
+              retryLabel={room.host_participant_id === ownParticipant.id ? "Find spots again" : "Reload spots"}
+            />
+          ) : room.status === "results" && results.length === 3 ? (
+            <aside className="room-panel glass-card results-panel">
+              <div className="panel-heading">
+                <div><p className="eyebrow">Top 3 spots</p><h1>Fairest meet-ups</h1></div>
+              </div>
+              <div className="spot-list">
+                {results.map((spot, index) => (
+                  <SpotCard
+                    key={spot.id}
+                    spot={spot}
+                    participants={participants}
+                    selected={activeSpotId === spot.id}
+                    onSelect={() => setSelectedSpotId(spot.id)}
+                    canChoose={room.host_participant_id === ownParticipant.id && room.status === "results"}
+                    isChosen={room.chosen_place?.id === spot.id || choosingSpotId === spot.id}
+                    onChoose={() => void handleChooseSpot(spot.id)}
+                    index={index}
+                  />
+                ))}
+              </div>
+              {chooseError && <p className="error-message" role="alert">{chooseError}</p>}
+              <p className="map-line-note">Dashed lines are straight-line map guides, not road routes. ETAs are estimated road times.</p>
+            </aside>
+          ) : <aside className="room-panel glass-card live-panel">
             <div className="panel-heading">
               <div><p className="eyebrow">Live room</p><h1>People</h1></div>
               <span className="count-badge"><Users size={15} /> {participants.length} / 10</span>
             </div>
             <ParticipantList participants={participants} />
-            {room.host_participant_id === ownParticipant.id ? (
+            {room.status === "searching" || isFinding ? (
+              <p className="waiting-message" role="status">Finding the fairest spots...</p>
+            ) : room.host_participant_id === ownParticipant.id ? (
               <>
                 <button className="primary-button full-button find-spots-button" type="button" onClick={handleFindSpots} disabled={isFinding}>
                   {isFinding ? "Finding fairest spots..." : "Find meet-up spots"}
@@ -116,8 +177,14 @@ export default function RoomClient({ token }: { token: string }) {
             ) : (
               <p className="waiting-message">Waiting for the host...</p>
             )}
-          </aside>
-          <MapView participants={participants} />
+          </aside>}
+          <MapView
+            participants={participants}
+            spots={room.status === "confirmed" && room.chosen_place ? [room.chosen_place] : results}
+            selectedSpotId={room.status === "confirmed" ? room.chosen_place?.id : activeSpotId}
+            onSpotSelect={setSelectedSpotId}
+            isSearching={room.status === "searching" || isFinding}
+          />
         </section>
       )}
     </main>

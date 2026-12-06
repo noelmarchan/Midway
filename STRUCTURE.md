@@ -29,6 +29,7 @@ midway/
     ├── app/
     │   ├── layout.tsx         fonts, theme, global providers
     │   ├── globals.css        design tokens (colors, radius, spacing)
+    │   ├── error.tsx          recoverable route-level runtime error state
     │   ├── page.tsx           Screen 1: Home
     │   ├── create/
     │   │   └── page.tsx       Screen 2: Create room (host)
@@ -41,7 +42,7 @@ midway/
     │       └── geocode/
     │           └── route.ts   address to coordinates (fallback for denied location)
     ├── components/
-    │   ├── ui/                shadcn/ui primitives (button, input, dialog)
+    │   ├── ui/                shadcn/ui primitives (button, input, dialog), ThemeProvider and ThemeToggle
     │   ├── glass/             GlassCard, BottomSheet
     │   ├── map/               MapView, MapPin, SpotMarker, RouteLine
     │   ├── room/              InviteShare, ParticipantList, StatusChip,

@@ -6,7 +6,7 @@ Status key: `[ ]` not started, `[x]` done.
 
 > **Do not deploy yet.** Do not deploy to Vercel (or anywhere else) until the owner says so. Creating the project and installing all dependencies and libraries is allowed and is the first step.
 
-## Current focus: Design first
+## Current focus: Phase 6 Polish
 
 - [x] Design the 5 screens in Google Stitch (mobile and desktop, with the motion intent from `DESIGN.md`) (implemented as an in-code Next.js design prototype using `DESIGN.md`)
 - [x] Check the Stitch designs against the tokens in `DESIGN.md` and update the file where they differ (verified the in-code prototype against the design tokens)
@@ -70,22 +70,29 @@ Status key: `[ ]` not started, `[x]` done.
 
 ## Phase 5: Screen 5 Top 3 and confirmation
 
-- [ ] Map with numbered spot markers and everyone's pins
-- [ ] 3 `SpotCard`s, best one labeled "Fairest", with fairness ring, per-person ETA, distance and traffic dot (R6)
-- [ ] Route line draws when a card is selected
-- [ ] Host-only "Choose this spot" (R7)
-- [ ] Confirmation view: final spot, "Leave by" per person, "Open in Maps" deep link (R7)
-- [ ] Confetti and glowing checkmark on confirm
-- [ ] Realtime: everyone sees the confirmation at the same time
+- [x] Map with numbered spot markers and everyone's pins
+- [x] 3 `SpotCard`s, best one labeled "Fairest", with fairness ring, per-person ETA, distance and traffic dot (R6)
+- [x] Dashed straight-line map connectors draw when a card is selected (clearly labeled; not road routes)
+- [x] Host-only "Choose this spot" (R7)
+- [x] Confirmation view: final spot, "Leave by" per person, "Open in Maps" deep link (R7)
+- [x] Confetti and glowing checkmark on confirm
+- [x] Realtime: everyone sees the confirmation at the same time
 
 ## Phase 6: Polish
 
-- [ ] Loading state: radar sweep and lines toward the midpoint
-- [ ] Card stagger, counting number and ring animations
-- [ ] Reduced-motion version of every animation
-- [ ] Light mode pass
-- [ ] Accessibility pass: focus rings, contrast, text labels for traffic and status
-- [ ] Error states on every screen
+- [x] Configure MapLibre's v6 worker asset URL for Next.js and Turbopack
+- [x] Verify the caller's Supabase access token in host-only API routes
+- [x] Add authenticated table grants required by room creation and the host results flow, keeping row access constrained by RLS
+- [ ] Apply the pending table-privilege migration to the linked Supabase project
+- [x] Fix participant insert RLS so a room's first member can join without room-read policy recursion
+- [ ] Apply the pending participant-insert RLS migration to the linked Supabase project
+- [x] Fix room creation so initial inserts do not depend on membership reads or a host-only update before the host exists
+- [x] Loading state: radar sweep and lines toward the midpoint
+- [x] Card stagger, counting number and ring animations
+- [x] Reduced-motion version of every animation
+- [x] Light mode pass
+- [x] Accessibility pass: focus rings, contrast, text labels for traffic and status
+- [x] Error states on every screen
 - [ ] Test on real phones (iOS Safari and Android Chrome) with location on and off
 
 ## Phase 7: Beta

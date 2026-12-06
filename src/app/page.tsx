@@ -2,13 +2,40 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { MapPin, Users, X } from "lucide-react";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function Home() {
   const router = useRouter();
   const [showJoin, setShowJoin] = useState(false);
   const [roomCode, setRoomCode] = useState("");
+  const joinTriggerRef = useRef<HTMLButtonElement>(null);
+
+  function closeJoinModal() {
+    setShowJoin(false);
+    window.requestAnimationFrame(() => joinTriggerRef.current?.focus());
+  }
+
+  function handleJoinDialogKeyDown(event: React.KeyboardEvent<HTMLFormElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeJoinModal();
+      return;
+    }
+    if (event.key !== "Tab") return;
+
+    const focusable = event.currentTarget.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled])");
+    const first = focusable.item(0);
+    const last = focusable.item(focusable.length - 1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
 
   function joinRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,6 +53,7 @@ export default function Home() {
           <MapPin size={18} strokeWidth={2.5} />
         </div>
         <span>Midway</span>
+        <ThemeToggle />
       </header>
 
       <section className="home-content">
@@ -41,8 +69,11 @@ export default function Home() {
               Start a meet-up
             </Link>
             <button
+              ref={joinTriggerRef}
               className="secondary-button"
               type="button"
+              aria-haspopup="dialog"
+              aria-expanded={showJoin}
               onClick={() => setShowJoin(true)}
             >
               Have a code? Join
@@ -50,7 +81,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="map-preview" aria-label="Illustrated map preview">
+          <div className="map-preview" role="img" aria-label="Illustrated map preview showing participants and the fairest spot">
           <div className="map-grid" />
           <div className="route route-a" />
           <div className="route route-b" />
@@ -68,12 +99,12 @@ export default function Home() {
 
       {showJoin && (
         <div className="join-modal-backdrop" role="presentation">
-          <form className="join-modal glass-card" onSubmit={joinRoom} role="dialog" aria-modal="true" aria-labelledby="join-title">
+          <form className="join-modal glass-card" onSubmit={joinRoom} onKeyDown={handleJoinDialogKeyDown} role="dialog" aria-modal="true" aria-labelledby="join-title">
             <button
               className="icon-button modal-close"
               type="button"
               aria-label="Close"
-              onClick={() => setShowJoin(false)}
+              onClick={closeJoinModal}
             >
               <X size={18} />
             </button>

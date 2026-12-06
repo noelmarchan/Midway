@@ -14,8 +14,12 @@ export function useGeolocation() {
     setState("loading");
     navigator.geolocation.getCurrentPosition(
       async (position) => {
-        await onLocation(position.coords.latitude, position.coords.longitude);
-        setState("shared");
+        try {
+          await onLocation(position.coords.latitude, position.coords.longitude);
+          setState("shared");
+        } catch {
+          setState("unavailable");
+        }
       },
       (error) => {
         setState(error.code === error.PERMISSION_DENIED ? "denied" : "unavailable");

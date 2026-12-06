@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, Copy, MapPin, Share2, Users } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createInviteToken, createShortCode } from "@/lib/room/token";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 type CreatedRoom = {
   id: string;
@@ -43,48 +44,45 @@ export default function CreateRoomPage() {
 
       const inviteToken = createInviteToken();
       const shortCode = createShortCode();
+      const roomId = crypto.randomUUID();
+      const participantId = crypto.randomUUID();
 
-      const { data: createdRoom, error: roomError } = await supabase
+      const { error: roomError } = await supabase
         .from("rooms")
-        .insert({ name, invite_token: inviteToken, short_code: shortCode, status: "open" })
-        .select("id,name,invite_token,short_code")
-        .single();
+        .insert({
+          id: roomId,
+          name,
+          host_participant_id: participantId,
+          invite_token: inviteToken,
+          short_code: shortCode,
+          status: "open",
+        });
 
-      if (roomError || !createdRoom) {
+      if (roomError) {
         throw roomError ?? new Error("Could not create the room.");
       }
 
-      const { data: participant, error: participantError } = await supabase
+      const { error: participantError } = await supabase
         .from("participants")
         .insert({
-          room_id: createdRoom.id,
+          id: participantId,
+          room_id: roomId,
           first_name: "Host",
           color: "#14B8A6",
           status: "joined",
           auth_user_id: authData.user.id,
-        })
-        .select("id")
-        .single();
+        });
 
-      if (participantError || !participant) {
+      if (participantError) {
         throw participantError ?? new Error("Could not add the host.");
       }
 
-      const { error: hostError } = await supabase
-        .from("rooms")
-        .update({ host_participant_id: participant.id })
-        .eq("id", createdRoom.id);
-
-      if (hostError) {
-        throw hostError;
-      }
-
-      localStorage.setItem(`midway-participant-${createdRoom.id}`, participant.id);
+      localStorage.setItem(`midway-participant-${roomId}`, participantId);
       setRoom({
-        id: createdRoom.id,
-        name: createdRoom.name,
-        inviteToken: createdRoom.invite_token,
-        shortCode: createdRoom.short_code,
+        id: roomId,
+        name,
+        inviteToken,
+        shortCode,
       });
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Could not create the room.");
@@ -123,6 +121,7 @@ export default function CreateRoomPage() {
         </Link>
         <div className="brand-mark compact" aria-hidden="true"><MapPin size={16} /></div>
         <span>Midway</span>
+        <ThemeToggle />
       </header>
 
       <section className="create-layout">

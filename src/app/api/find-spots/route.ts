@@ -11,8 +11,10 @@ export async function POST(request: NextRequest) {
   if (!roomId) return NextResponse.json({ error: "Room ID is required." }, { status: 400 });
 
   const accessToken = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!accessToken) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+
   const supabase = createSupabaseServerClient(accessToken);
-  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const { data: authData, error: authError } = await supabase.auth.getUser(accessToken);
   if (authError || !authData.user) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
 
   const { data: room, error: roomError } = await supabase

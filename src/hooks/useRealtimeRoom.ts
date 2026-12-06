@@ -1,37 +1,67 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import type { Participant, Room } from "@/types";
+import type { Participant, Room, SpotResult } from "@/types";
 
-export type RoomLoadState = "loading" | "ready" | "full" | "expired";
+export type RoomLoadState = "loading" | "ready" | "full" | "expired" | "error";
 
 export function useRealtimeRoom(lookup: string) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [room, setRoom] = useState<Room | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [results, setResults] = useState<SpotResult[]>([]);
   const [ownParticipant, setOwnParticipant] = useState<Participant | null>(null);
   const [loadState, setLoadState] = useState<RoomLoadState>("loading");
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadRoom = useCallback(async () => {
     const { data: rooms, error } = await supabase.rpc("lookup_room", { p_lookup: lookup });
-    if (error || !rooms?.length) {
+    if (error) {
+      setLoadError("We couldn't connect to this room. Check your connection and try again.");
+      setLoadState("error");
+      return;
+    }
+    if (!rooms?.length) {
+      setLoadError(null);
       setLoadState("expired");
       return;
     }
 
     const found = rooms[0] as Room;
-    setRoom(found);
 
-    const { data: members } = await supabase
+    const { data: members, error: membersError } = await supabase
       .from("participants")
       .select("*")
       .eq("room_id", found.id)
       .order("joined_at", { ascending: true });
 
-    setParticipants((members ?? []) as Participant[]);
+    if (membersError) {
+      setLoadError("We couldn't load the people in this room. Check your connection and try again.");
+      setLoadState("error");
+      return;
+    }
 
+    setParticipants((members ?? []) as Participant[]);
     const localParticipantId = localStorage.getItem(`midway-participant-${found.id}`);
     const localParticipant = (members ?? []).find((member) => member.id === localParticipantId) as Participant | undefined;
     setOwnParticipant(localParticipant ?? null);
+
+    const { data: roomResults, error: resultsError } = await supabase.from("results").select("*").eq("room_id", found.id).order("rank", { ascending: true });
+    if (resultsError && localParticipant) {
+      setLoadError("We couldn't load the meet-up spots. Check your connection and try again.");
+      setLoadState("error");
+      return;
+    }
+    setResults((roomResults ?? []) as SpotResult[]);
+
+    const { data: roomDetails, error: roomDetailsError } = await supabase.from("rooms").select("chosen_place").eq("id", found.id).maybeSingle();
+    if (roomDetailsError && localParticipant) {
+      setLoadError("We couldn't load this room's latest update. Check your connection and try again.");
+      setLoadState("error");
+      return;
+    }
+    setRoom({ ...found, chosen_place: (roomDetails?.chosen_place as SpotResult | null | undefined) ?? null });
+
+    setLoadError(null);
     setLoadState(found.status === "expired" || found.expires_at <= new Date().toISOString() ? "expired" : "ready");
   }, [lookup, supabase]);
 
@@ -111,6 +141,31 @@ export function useRealtimeRoom(lookup: string) {
     return data;
   }
 
+  async function chooseSpot(resultId: string) {
+    if (!room) throw new Error("Room is not ready.");
+    const { data: authData } = await supabase.auth.getSession();
+    const accessToken = authData.session?.access_token;
+    if (!accessToken) throw new Error("Please join the room again.");
+
+    const response = await fetch("/api/choose-spot", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ roomId: room.id, resultId }),
+    });
+    const data = await response.json() as { error?: string };
+    if (!response.ok) throw new Error(data.error ?? "Could not choose this spot.");
+    await loadRoom();
+  }
+
+  async function retryLoadRoom() {
+    setLoadError(null);
+    setLoadState("loading");
+    await loadRoom();
+  }
+
   async function updateLocation(latitude: number, longitude: number, source: "gps" | "address" | "pin", participantOverride?: Participant) {
     const participant = participantOverride ?? ownParticipant;
     if (!participant) return;
@@ -139,6 +194,9 @@ export function useRealtimeRoom(lookup: string) {
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => {
         void loadRoom();
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "results" }, () => {
+        void loadRoom();
+      })
       .subscribe();
 
     return () => {
@@ -146,5 +204,5 @@ export function useRealtimeRoom(lookup: string) {
     };
   }, [lookup, loadRoom, supabase]);
 
-  return { room, participants, ownParticipant, loadState, joinRoom, updateLocation, findSpots };
+  return { room, participants, results, ownParticipant, loadState, loadError, retryLoadRoom, joinRoom, updateLocation, findSpots, chooseSpot };
 }

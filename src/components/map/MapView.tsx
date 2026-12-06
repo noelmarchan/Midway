@@ -3,12 +3,29 @@
 import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Participant } from "@/types";
+import type { Participant, SpotResult } from "@/types";
 
-export function MapView({ participants }: { participants: Participant[] }) {
+maplibregl.setWorkerUrl(
+  new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
+);
+
+export function MapView({
+  participants,
+  spots = [],
+  selectedSpotId,
+  onSpotSelect,
+  isSearching = false,
+}: {
+  participants: Participant[];
+  spots?: SpotResult[];
+  selectedSpotId?: string;
+  onSpotSelect?: (spotId: string) => void;
+  isSearching?: boolean;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const participantMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const spotMarkersRef = useRef<maplibregl.Marker[]>([]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -26,8 +43,8 @@ export function MapView({ participants }: { participants: Participant[] }) {
     const map = mapRef.current;
     if (!map) return;
 
-    for (const marker of markersRef.current) marker.remove();
-    markersRef.current = [];
+    for (const marker of participantMarkersRef.current) marker.remove();
+    participantMarkersRef.current = [];
 
     const located = participants.filter(
       (participant): participant is Participant & { latitude: number; longitude: number } =>
@@ -45,36 +62,202 @@ export function MapView({ participants }: { participants: Participant[] }) {
       const marker = new maplibregl.Marker({ element, anchor: "center" })
         .setLngLat([participant.longitude, participant.latitude])
         .addTo(map);
-      markersRef.current.push(marker);
-    }
-
-    if (located.length > 1) {
-      const bounds = located.reduce(
-        (result, participant) => result.extend([participant.longitude, participant.latitude]),
-        new maplibregl.LngLatBounds(
-          [located[0].longitude, located[0].latitude],
-          [located[0].longitude, located[0].latitude],
-        ),
-      );
-      map.fitBounds(bounds, { padding: 72, maxZoom: 14, duration: 500 });
-    } else if (located.length === 1) {
-      map.easeTo({
-        center: [located[0].longitude, located[0].latitude],
-        zoom: 13,
-        duration: 500,
-      });
+      participantMarkersRef.current.push(marker);
     }
 
     return () => {
-      for (const marker of markersRef.current) marker.remove();
-      markersRef.current = [];
+      for (const marker of participantMarkersRef.current) marker.remove();
+      participantMarkersRef.current = [];
     };
   }, [participants]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    for (const marker of spotMarkersRef.current) marker.remove();
+    spotMarkersRef.current = [];
+
+    const locatedSpots = spots.filter(
+      (spot): spot is SpotResult & { latitude: number; longitude: number } =>
+        spot.latitude !== null && spot.longitude !== null,
+    );
+
+    for (const spot of locatedSpots) {
+      const element = document.createElement("button");
+      element.type = "button";
+      element.className = "spot-map-marker";
+      element.dataset.spotId = spot.id;
+      element.setAttribute("aria-label", `Show spot ${spot.rank}: ${spot.name} on map`);
+      element.setAttribute("aria-pressed", "false");
+      element.textContent = String(spot.rank);
+      element.addEventListener("click", () => onSpotSelect?.(spot.id));
+
+      const marker = new maplibregl.Marker({ element, anchor: "center" })
+        .setLngLat([spot.longitude, spot.latitude])
+        .addTo(map);
+      spotMarkersRef.current.push(marker);
+    }
+
+    const coordinates = [
+      ...participants
+        .filter((participant) => participant.latitude !== null && participant.longitude !== null)
+        .map((participant) => [participant.longitude as number, participant.latitude as number] as [number, number]),
+      ...locatedSpots.map((spot) => [spot.longitude, spot.latitude] as [number, number]),
+    ];
+
+    if (coordinates.length > 1) {
+      const bounds = coordinates.reduce(
+        (result, coordinate) => result.extend(coordinate),
+        new maplibregl.LngLatBounds(coordinates[0], coordinates[0]),
+      );
+      map.fitBounds(bounds, { padding: 72, maxZoom: 14, duration: 500 });
+    } else if (coordinates.length === 1) {
+      map.easeTo({ center: coordinates[0], zoom: 13, duration: 500 });
+    }
+
+    return () => {
+      for (const marker of spotMarkersRef.current) marker.remove();
+      spotMarkersRef.current = [];
+    };
+  }, [participants, spots, onSpotSelect]);
+
+  useEffect(() => {
+    const markers = containerRef.current?.querySelectorAll<HTMLButtonElement>("button[data-spot-id]");
+    markers?.forEach((marker) => {
+      marker.setAttribute("aria-pressed", String(marker.dataset.spotId === selectedSpotId));
+    });
+  }, [participants, selectedSpotId, spots]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const drawConnectors = () => {
+      if (!map.getSource("selected-spot-connectors")) {
+        map.addSource("selected-spot-connectors", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        map.addLayer({
+          id: "selected-spot-connectors-line",
+          type: "line",
+          source: "selected-spot-connectors",
+          paint: {
+            "line-color": ["get", "color"],
+            "line-width": 3,
+            "line-opacity": 0.8,
+            "line-dasharray": [2, 2],
+          },
+        });
+      }
+
+      const selectedSpot = spots.find((spot) => spot.id === selectedSpotId);
+      const features = selectedSpot?.latitude !== null && selectedSpot?.latitude !== undefined
+        && selectedSpot.longitude !== null && selectedSpot.longitude !== undefined
+        ? participants
+            .filter((participant) => participant.latitude !== null && participant.longitude !== null)
+            .map((participant) => ({
+              type: "Feature" as const,
+              properties: { color: participant.color },
+              geometry: {
+                type: "LineString" as const,
+                coordinates: [
+                  [participant.longitude as number, participant.latitude as number],
+                  [selectedSpot.longitude as number, selectedSpot.latitude as number],
+                ],
+              },
+            }))
+        : [];
+
+      (map.getSource("selected-spot-connectors") as maplibregl.GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features,
+      });
+    };
+
+    if (map.isStyleLoaded()) drawConnectors();
+    else map.once("load", drawConnectors);
+
+    return () => {
+      map.off("load", drawConnectors);
+    };
+  }, [participants, selectedSpotId, spots]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const drawSearchLines = () => {
+      if (!map.getSource("search-midpoint-lines")) {
+        map.addSource("search-midpoint-lines", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        map.addLayer({
+          id: "search-midpoint-lines-layer",
+          type: "line",
+          source: "search-midpoint-lines",
+          paint: {
+            "line-color": ["get", "color"],
+            "line-width": 2,
+            "line-opacity": 0.65,
+            "line-blur": 1,
+          },
+        });
+      }
+
+      const located = participants.filter(
+        (participant): participant is Participant & { latitude: number; longitude: number } =>
+          participant.latitude !== null && participant.longitude !== null,
+      );
+      const midpoint = located.length > 0
+        ? [
+            located.reduce((sum, participant) => sum + participant.longitude, 0) / located.length,
+            located.reduce((sum, participant) => sum + participant.latitude, 0) / located.length,
+          ]
+        : null;
+      const features = isSearching && midpoint
+        ? located.map((participant) => ({
+            type: "Feature" as const,
+            properties: { color: participant.color },
+            geometry: {
+              type: "LineString" as const,
+              coordinates: [[participant.longitude, participant.latitude], midpoint],
+            },
+          }))
+        : [];
+
+      (map.getSource("search-midpoint-lines") as maplibregl.GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features,
+      });
+    };
+
+    if (map.isStyleLoaded()) drawSearchLines();
+    else map.once("load", drawSearchLines);
+
+    return () => {
+      map.off("load", drawSearchLines);
+    };
+  }, [isSearching, participants]);
 
   useEffect(() => () => {
     mapRef.current?.remove();
     mapRef.current = null;
+    participantMarkersRef.current = [];
+    spotMarkersRef.current = [];
   }, []);
 
-  return <div ref={containerRef} className="maplibre-live-map" aria-label="Live room map" />;
+  return (
+    <div className="map-shell">
+      <div ref={containerRef} className="maplibre-live-map" role="region" aria-label="Room map with participant locations and ranked meet-up spots" />
+      {isSearching && (
+        <div className="search-map-overlay" role="status" aria-label="Finding the fairest spots">
+          <div className="search-radar" aria-hidden="true"><span /></div>
+          <span className="search-map-label">Finding the fairest spots...</span>
+        </div>
+      )}
+    </div>
+  );
 }

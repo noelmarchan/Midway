@@ -4,7 +4,7 @@ Design system for Midway. Use these tokens everywhere. Do not hard-code colors, 
 
 ## Look and feel
 
-Clean, friendly, futuristic but not cluttered. Map first: the map fills the screen and panels float over it as frosted glass. Dark mode is the default; light mode is an option.
+Clean, friendly, futuristic but not cluttered. Map first: the map fills the screen and panels float over it as frosted glass. Dark mode is the default; the header toggle switches to a saved light-mode preference.
 
 ## Color tokens
 
@@ -16,10 +16,16 @@ Clean, friendly, futuristic but not cluttered. Map first: the map fills the scre
 | `--text` | `#F1F5F9` | `#0F172A` | Main text |
 | `--text-muted` | `#94A3B8` | `#475569` | Secondary text |
 | `--primary` | `#14B8A6` | `#0D9488` | Teal: main brand, links, active states |
+| `--primary-text` | `#14B8A6` | `#0F766E` | Accessible teal text |
 | `--accent` | `#F97316` | `#EA580C` | Orange: fairness ring, main buttons |
 | `--traffic-good` | `#22C55E` | `#16A34A` | Light traffic |
+| `--traffic-good-text` | `#22C55E` | `#15803D` | Accessible green text |
 | `--traffic-warn` | `#F59E0B` | `#D97706` | Moderate traffic |
 | `--traffic-bad` | `#EF4444` | `#DC2626` | Heavy traffic |
+| `--input-bg` | `rgba(255,255,255,0.08)` | `rgba(255,255,255,0.92)` | Form fields |
+| `--map-surface` | `#101A2B` | `#E8EEF4` | Map fallback and preview surface |
+| `--backdrop` | `rgba(0,0,0,0.72)` | `rgba(15,23,42,0.32)` | Modal backdrop |
+| `--accent-foreground` | `#0B1220` | `#0F172A` | Text on orange primary actions |
 
 **Participant colors** (assign in join order, loop after 10): `#14B8A6`, `#F97316`, `#A78BFA`, `#F472B6`, `#38BDF8`, `#FACC15`, `#4ADE80`, `#FB7185`, `#60A5FA`, `#E879F9`.
 
