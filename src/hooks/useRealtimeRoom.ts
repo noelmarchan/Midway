@@ -87,47 +87,26 @@ export function useRealtimeRoom(lookup: string) {
 
     if (!userId) throw new Error("Could not create an anonymous participant.");
 
-    const { data: existing } = await supabase
-      .from("participants")
-      .select("*")
-      .eq("room_id", room.id)
-      .eq("auth_user_id", userId)
-      .maybeSingle();
-
-    if (existing) {
-      let participant = existing as Participant;
-      if (location) participant = await updateLocation(location.latitude, location.longitude, location.source, participant);
-      localStorage.setItem(`midway-participant-${room.id}`, participant.id);
-      setOwnParticipant(participant);
-      return participant;
-    }
-
-    if (participants.length >= 10) {
-      setLoadState("full");
-      return null;
-    }
-
     const colors = ["#14B8A6", "#F97316", "#A78BFA", "#F472B6", "#38BDF8", "#FACC15", "#4ADE80", "#FB7185", "#60A5FA", "#E879F9"];
     const color = colors[participants.length % colors.length];
 
-    const { data: inserted, error } = await supabase
-      .from("participants")
-      .insert({
-        room_id: room.id,
-        first_name: firstName.trim(),
-        color,
-        latitude: location?.latitude ?? null,
-        longitude: location?.longitude ?? null,
-        location_source: location?.source ?? null,
-        status: location ? "location_shared" : "joined",
-        auth_user_id: userId,
-      })
-      .select("*")
-      .single();
+    const { data: joined, error } = await supabase.rpc("join_room", {
+      p_room_id: room.id,
+      p_first_name: firstName.trim(),
+      p_color: color,
+      p_latitude: location?.latitude ?? null,
+      p_longitude: location?.longitude ?? null,
+      p_location_source: location?.source ?? null,
+    });
 
-    if (error || !inserted) throw error ?? new Error("Could not join the room.");
+    if (error) {
+      if (error.code === "54000") setLoadState("full");
+      throw error;
+    }
 
-    const participant = inserted as Participant;
+    const participant = (Array.isArray(joined) ? joined[0] : joined) as Participant | null;
+    if (!participant) throw new Error("Could not join the room.");
+
     localStorage.setItem(`midway-participant-${room.id}`, participant.id);
     setOwnParticipant(participant);
     return participant;
@@ -178,23 +157,6 @@ export function useRealtimeRoom(lookup: string) {
     await loadRoom();
   }
 
-  async function updateLocation(latitude: number, longitude: number, source: "gps" | "address" | "pin", participantOverride?: Participant): Promise<Participant> {
-    const participant = participantOverride ?? ownParticipant;
-    if (!participant) throw new Error("Join the room before sharing your location.");
-
-    const { data, error } = await supabase
-      .from("participants")
-      .update({ latitude, longitude, location_source: source, status: "location_shared" })
-      .eq("id", participant.id)
-      .select("*")
-      .single();
-
-    if (error || !data) throw error ?? new Error("Could not save your location.");
-    const updatedParticipant = data as Participant;
-    setOwnParticipant(updatedParticipant);
-    return updatedParticipant;
-  }
-
   useEffect(() => {
     queueMicrotask(() => void loadRoom());
 
@@ -218,5 +180,5 @@ export function useRealtimeRoom(lookup: string) {
     };
   }, [lookup, loadRoom, supabase]);
 
-  return { room, participants, results, ownParticipant, loadState, loadError, retryLoadRoom, joinRoom, updateLocation, findSpots, chooseSpot };
+  return { room, participants, results, ownParticipant, loadState, loadError, retryLoadRoom, joinRoom, findSpots, chooseSpot };
 }

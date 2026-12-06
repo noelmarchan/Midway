@@ -8,7 +8,8 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 - Fixed Home's join flow to accept room codes, bare invite tokens, or pasted room links; caught rejected room lookup requests and added immediate loading feedback for invite routes.
 - Tightened create-page grid sizing on mobile to prevent intrinsic-width content from pushing the form beyond the viewport.
-- Fixed new guest location sharing by inserting the accepted coordinates with the participant row instead of relying on a second RLS-protected update; constrained the create-page invite controls to their mobile card width.
+- Routed guest joins through a constrained, atomic `join_room` function to avoid direct participant inserts being rejected by RLS; kept accepted GPS or address coordinates in the same join transaction.
+- Constrained create-page invite controls to the mobile card width.
 - Replaced the sparse MapLibre demo basemap with OpenFreeMap Bright for clearer streets and place labels; retained participant glow and search effects.
 - Reported Supabase Auth fetch failures as retryable 503 responses, keeping them distinct from invalid caller tokens.
 - Added token-free auth failure details to host API responses to distinguish missing tokens from Supabase-rejected tokens.

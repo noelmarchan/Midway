@@ -6,7 +6,7 @@ Status key: `[ ]` not started, `[x]` done.
 
 > **Do not deploy yet.** Do not deploy to Vercel (or anywhere else) until the owner says so. Creating the project and installing all dependencies and libraries is allowed and is the first step.
 
-## Current focus: Phase 7 Beta
+## Current focus: Phase 6 Polish
 
 - [x] Design the 5 screens in Google Stitch (mobile and desktop, with the motion intent from `DESIGN.md`) (implemented as an in-code Next.js design prototype using `DESIGN.md`)
 - [x] Check the Stitch designs against the tokens in `DESIGN.md` and update the file where they differ (verified the in-code prototype against the design tokens)
@@ -97,7 +97,8 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Accessibility pass: focus rings, contrast, text labels for traffic and status
 - [x] Error states on every screen
 - [x] Accept pasted invite links and short codes in Home's join field; show retryable room errors for rejected network requests
-- [x] Save new joiners' GPS or address coordinates in their initial participant insert, avoiding a second location update that can fail under RLS
+- [x] Route guest joins through a constrained `join_room` RPC that validates the member, room status, expiry, and capacity; save location atomically with the participant
+- [ ] Apply the secure guest-join RPC migration to the linked Supabase project
 - [x] Responsive layouts for Home, create, join, live room, results, confirmation, and modal across phone, tablet, and desktop breakpoints
 - [ ] Test on real phones (iOS Safari and Android Chrome) with location on and off
 
