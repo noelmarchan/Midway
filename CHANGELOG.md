@@ -10,6 +10,11 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 - Enabled Supabase anonymous sign-ins for guest participants.
 - Added the hosted Supabase core schema migration for `rooms`, `participants`, and `results`.
 - Added hosted RLS policies for room membership and host-only room/result changes.
+- Added a pg_cron room cleanup job every 15 minutes, plus immediate deletion when a room is confirmed.
+- Enabled Supabase Realtime publication for `participants` and `rooms`.
+- Implemented Screen 1 Home with Start a meet-up and join-by-room-code flows.
+- Implemented Screen 2 room creation with anonymous auth, reusable invite token, short code, Copy, and Share.
+- Implemented the remaining Screen 3 join flow: realtime participant list, browser participant persistence, GPS/address location, room-full, expired, and location-denied states.
 - Free-provider architecture decision: MapLibre GL JS, OpenStreetMap, Overpass, Nominatim, and OSRM/Valhalla with no paid provider in version 1; travel estimates do not claim live traffic.
 - In-code design prototype for all five Midway screens, including mobile sheet and desktop split layouts, room states, and `DESIGN.md` tokens.
 - Phase 0: Next.js App Router and Tailwind setup, pnpm dependencies, shadcn/ui, lint/typecheck/test scripts, environment template, and Midway design tokens.

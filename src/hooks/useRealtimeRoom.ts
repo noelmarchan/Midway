@@ -1,0 +1,130 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { Participant, Room } from "@/types";
+
+export type RoomLoadState = "loading" | "ready" | "full" | "expired";
+
+export function useRealtimeRoom(lookup: string) {
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+  const [room, setRoom] = useState<Room | null>(null);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [ownParticipant, setOwnParticipant] = useState<Participant | null>(null);
+  const [loadState, setLoadState] = useState<RoomLoadState>("loading");
+
+  const loadRoom = useCallback(async () => {
+    const { data: rooms, error } = await supabase.rpc("lookup_room", { p_lookup: lookup });
+    if (error || !rooms?.length) {
+      setLoadState("expired");
+      return;
+    }
+
+    const found = rooms[0] as Room;
+    setRoom(found);
+
+    const { data: members } = await supabase
+      .from("participants")
+      .select("*")
+      .eq("room_id", found.id)
+      .order("joined_at", { ascending: true });
+
+    setParticipants((members ?? []) as Participant[]);
+
+    const localParticipantId = localStorage.getItem(`midway-participant-${found.id}`);
+    const localParticipant = (members ?? []).find((member) => member.id === localParticipantId) as Participant | undefined;
+    setOwnParticipant(localParticipant ?? null);
+    setLoadState(found.status === "expired" || found.expires_at <= new Date().toISOString() ? "expired" : "ready");
+  }, [lookup, supabase]);
+
+  async function joinRoom(firstName: string): Promise<Participant | null> {
+    if (!room) return null;
+
+    const { data: authData } = await supabase.auth.getSession();
+    let userId = authData.session?.user.id;
+
+    if (!userId) {
+      const { data: anonymous, error: signInError } = await supabase.auth.signInAnonymously();
+      if (signInError) throw signInError;
+      userId = anonymous.user?.id;
+    }
+
+    if (!userId) throw new Error("Could not create an anonymous participant.");
+
+    const { data: existing } = await supabase
+      .from("participants")
+      .select("*")
+      .eq("room_id", room.id)
+      .eq("auth_user_id", userId)
+      .maybeSingle();
+
+    if (existing) {
+      const participant = existing as Participant;
+      localStorage.setItem(`midway-participant-${room.id}`, participant.id);
+      setOwnParticipant(participant);
+      return participant;
+    }
+
+    if (participants.length >= 10) {
+      setLoadState("full");
+      return null;
+    }
+
+    const colors = ["#14B8A6", "#F97316", "#A78BFA", "#F472B6", "#38BDF8", "#FACC15", "#4ADE80", "#FB7185", "#60A5FA", "#E879F9"];
+    const color = colors[participants.length % colors.length];
+
+    const { data: inserted, error } = await supabase
+      .from("participants")
+      .insert({
+        room_id: room.id,
+        first_name: firstName.trim(),
+        color,
+        status: "joined",
+        auth_user_id: userId,
+      })
+      .select("*")
+      .single();
+
+    if (error || !inserted) throw error ?? new Error("Could not join the room.");
+
+    const participant = inserted as Participant;
+    localStorage.setItem(`midway-participant-${room.id}`, participant.id);
+    setOwnParticipant(participant);
+    return participant;
+  }
+
+  async function updateLocation(latitude: number, longitude: number, source: "gps" | "address" | "pin", participantOverride?: Participant) {
+    const participant = participantOverride ?? ownParticipant;
+    if (!participant) return;
+
+    const { data, error } = await supabase
+      .from("participants")
+      .update({ latitude, longitude, location_source: source, status: "location_shared" })
+      .eq("id", participant.id)
+      .select("*")
+      .single();
+
+    if (error) throw error;
+    if (data) setOwnParticipant(data as Participant);
+  }
+
+  useEffect(() => {
+    queueMicrotask(() => void loadRoom());
+
+    if (!lookup) return;
+
+    const channel = supabase
+      .channel(`room-preview-${lookup}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "participants" }, () => {
+        void loadRoom();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => {
+        void loadRoom();
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [lookup, loadRoom, supabase]);
+
+  return { room, participants, ownParticipant, loadState, joinRoom, updateLocation };
+}

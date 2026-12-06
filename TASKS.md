@@ -32,20 +32,20 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Migration: `rooms`, `participants`, `results` tables (see data model in `PRD.md`)
 - [x] Turn on anonymous auth for guests
 - [x] Row-level security: only room members can read a room's rows; only the host can change room status or choose a place
-- [ ] Scheduled job: delete rooms and all related locations after 24 hours (R9)
-- [ ] Enable Realtime on `participants` and `rooms`
+- [x] Scheduled job: delete rooms and all related locations after 24 hours (R9)
+- [x] Enable Realtime on `participants` and `rooms`
 
 ## Phase 2: Screens 1 to 3 (host and guest entry)
 
-- [ ] Screen 1 Home (R1)
-- [ ] Screen 2 Create room: name, generate unguessable link token and short code, Copy and Share (R1)
-- [ ] Live joined list on Create room
-- [ ] Screen 3 Join: first name only, store participant ID in the browser, reopening the link returns the same person (R2)
-- [ ] Location permission card right after joining (R3)
-- [ ] Fallback: type an address (geocode) or drop a pin on the map (R3)
-- [ ] Room full state at 10 people (R8)
-- [ ] Expired or deleted room state
-- [ ] Location denied state
+- [x] Screen 1 Home (R1)
+- [x] Screen 2 Create room: name, generate unguessable link token and short code, Copy and Share (R1)
+- [x] Live joined list on Create room
+- [x] Screen 3 Join: first name only, store participant ID in the browser, reopening the link returns the same person (R2)
+- [x] Location permission card right after joining (R3)
+- [x] Fallback: type an address (geocode) or drop a pin on the map (R3)
+- [x] Room full state at 10 people (R8)
+- [x] Expired or deleted room state
+- [x] Location denied state
 
 ## Phase 3: Screen 4 Live room
 
