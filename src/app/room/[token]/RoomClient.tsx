@@ -8,6 +8,7 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { ParticipantList } from "@/components/room/ParticipantList";
 import { LocationPermissionCard } from "@/components/room/LocationPermissionCard";
 import { AddressFallback } from "@/components/room/AddressFallback";
+import { MapView } from "@/components/map/MapView";
 
 export default function RoomClient({ token }: { token: string }) {
   const { room, participants, ownParticipant, loadState, joinRoom, updateLocation } = useRealtimeRoom(token);
@@ -81,7 +82,7 @@ export default function RoomClient({ token }: { token: string }) {
             {locationState === "denied" && <LocationMessage title="Location access denied" action={() => setShowAddress(true)} />}
             {locationState === "unavailable" && <LocationMessage title="Location unavailable" action={() => setShowAddress(true)} />}
           </aside>
-          <MapPreview />
+          <MapView participants={participants} />
         </section>
       ) : (
         <section className="room-layout">
@@ -91,9 +92,15 @@ export default function RoomClient({ token }: { token: string }) {
               <span className="count-badge"><Users size={15} /> {participants.length} / 10</span>
             </div>
             <ParticipantList participants={participants} />
-            <p className="waiting-message">Waiting for the host...</p>
+            {room.host_participant_id === ownParticipant.id ? (
+              <button className="primary-button full-button find-spots-button" type="button">
+                Find meet-up spots
+              </button>
+            ) : (
+              <p className="waiting-message">Waiting for the host...</p>
+            )}
           </aside>
-          <MapPreview />
+          <MapView participants={participants} />
         </section>
       )}
     </main>
@@ -104,4 +111,3 @@ function RoomLoadingState() { return <main className="screen-shell"><section cla
 function ExpiredState() { return <main className="screen-shell"><section className="feedback-state glass-card"><p className="eyebrow">Room unavailable</p><h1>This room expired or was deleted</h1><Link className="primary-button full-button" href="/">Go home</Link></section></main>; }
 function RoomFullState() { return <main className="screen-shell"><section className="feedback-state glass-card"><p className="eyebrow">Room is full</p><h1>10 people have already joined</h1><Link className="primary-button full-button" href="/">Go home</Link></section></main>; }
 function LocationMessage({ title, action }: { title: string; action: () => void }) { return <div className="location-denied" role="alert"><strong>{title}</strong><p>Enter an address or try location again.</p><button className="text-button" onClick={action}>Enter an address</button></div>; }
-function MapPreview() { return <div className="room-map" role="img" aria-label="Room map preview"><div className="map-grid" /><span className="spot-marker">1</span></div>; }

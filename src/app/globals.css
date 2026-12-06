@@ -307,6 +307,28 @@
 .address-fallback label { margin: 0; }
 .address-fallback input { margin: 0 0 4px; }
 .waiting-message { margin: 16px 0 0; color: var(--text-muted); text-align: center; }
+.find-spots-button { margin-top: 16px; }
+.maplibre-live-map { min-height: calc(100svh - 64px); width: 100%; background: #101A2B; }
+.live-map-pin {
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgba(255,255,255,.92);
+  border-radius: var(--radius-full);
+  background: var(--participant-color);
+  color: #0B1220;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--participant-color) 25%, transparent), 0 8px 24px rgba(0,0,0,.35);
+  animation: live-pin-drop 300ms ease-out, live-pin-glow 2s ease-in-out 300ms infinite;
+  cursor: pointer;
+}
+@keyframes live-pin-drop {
+  from { opacity: 0; transform: translateY(-18px) scale(.8); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes live-pin-glow {
+  50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--participant-color) 8%, transparent), 0 8px 24px rgba(0,0,0,.35); }
+}
 
 .create-layout {
   display: grid;

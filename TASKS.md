@@ -49,11 +49,11 @@ Status key: `[ ]` not started, `[x]` done.
 
 ## Phase 3: Screen 4 Live room
 
-- [ ] Full-screen MapLibre/OpenStreetMap map (mobile sheet, desktop split layout)
-- [ ] Realtime pins: a glowing avatar pin appears as each person shares location (R4)
-- [ ] Participant list with status chips: Joined, Location shared, Waiting (R4)
-- [ ] Join ripple and avatar slide-in animations
-- [ ] Host-only "Find meet-up spots" button; guests see "Waiting for the host..." (R5)
+- [x] Full-screen MapLibre/OpenStreetMap map (mobile sheet, desktop split layout)
+- [x] Realtime pins: a glowing avatar pin appears as each person shares location (R4)
+- [x] Participant list with status chips: Joined, Location shared, Waiting (R4)
+- [x] Join ripple and avatar slide-in animations
+- [x] Host-only "Find meet-up spots" button; guests see "Waiting for the host..." (R5)
 
 ## Phase 4: Fairness engine
 
