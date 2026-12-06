@@ -1,0 +1,54 @@
+export interface PlaceCandidate {
+  placeId: string;
+  name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+}
+
+export async function findPlaceCandidates(
+  latitude: number,
+  longitude: number,
+  radiusMeters = 3000,
+): Promise<PlaceCandidate[]> {
+  const endpoint = process.env.OVERPASS_API_URL ?? "https://overpass-api.de/api/interpreter";
+  const query = `[out:json][timeout:25];(nwr["amenity"~"restaurant|cafe|cinema|fast_food|food_court"](around:${radiusMeters},${latitude},${longitude});nwr["shop"="mall"](around:${radiusMeters},${latitude},${longitude});nwr["leisure"~"park|plaza"](around:${radiusMeters},${latitude},${longitude}););out center tags;`;
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ data: query }),
+    cache: "no-store",
+  });
+
+  if (!response.ok) throw new Error("OpenStreetMap place search is unavailable.");
+
+  const data = await response.json() as {
+    elements?: Array<{ id: number; type: string; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }>;
+  };
+
+  const candidates: Array<PlaceCandidate | null> = (data.elements ?? [])
+    .map((element) => {
+      const pointLatitude = element.lat ?? element.center?.lat;
+      const pointLongitude = element.lon ?? element.center?.lon;
+      if (pointLatitude === undefined || pointLongitude === undefined) return null;
+
+      const tags = element.tags ?? {};
+      const name = tags.name?.trim();
+      if (!name) return null;
+
+      return {
+        placeId: `osm:${element.type}:${element.id}`,
+        name,
+        address: tags["addr:full"] ?? tags["addr:housename"] ?? tags["addr:street"] ?? null,
+        latitude: pointLatitude,
+        longitude: pointLongitude,
+      } satisfies PlaceCandidate;
+    });
+
+  const unique = new Map<string, PlaceCandidate>();
+  for (const candidate of candidates) {
+    if (candidate) unique.set(candidate.placeId, candidate);
+  }
+  return [...unique.values()].slice(0, 15);
+}

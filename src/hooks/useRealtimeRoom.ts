@@ -91,6 +91,26 @@ export function useRealtimeRoom(lookup: string) {
     return participant;
   }
 
+  async function findSpots() {
+    if (!room) throw new Error("Room is not ready.");
+    const { data: authData } = await supabase.auth.getSession();
+    const accessToken = authData.session?.access_token;
+    if (!accessToken) throw new Error("Please join the room again.");
+
+    const response = await fetch("/api/find-spots", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ roomId: room.id }),
+    });
+    const data = await response.json() as { error?: string; warning?: string };
+    if (!response.ok) throw new Error(data.error ?? "Could not find meet-up spots.");
+    await loadRoom();
+    return data;
+  }
+
   async function updateLocation(latitude: number, longitude: number, source: "gps" | "address" | "pin", participantOverride?: Participant) {
     const participant = participantOverride ?? ownParticipant;
     if (!participant) return;
@@ -126,5 +146,5 @@ export function useRealtimeRoom(lookup: string) {
     };
   }, [lookup, loadRoom, supabase]);
 
-  return { room, participants, ownParticipant, loadState, joinRoom, updateLocation };
+  return { room, participants, ownParticipant, loadState, joinRoom, updateLocation, findSpots };
 }

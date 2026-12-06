@@ -11,11 +11,13 @@ import { AddressFallback } from "@/components/room/AddressFallback";
 import { MapView } from "@/components/map/MapView";
 
 export default function RoomClient({ token }: { token: string }) {
-  const { room, participants, ownParticipant, loadState, joinRoom, updateLocation } = useRealtimeRoom(token);
+  const { room, participants, ownParticipant, loadState, joinRoom, updateLocation, findSpots } = useRealtimeRoom(token);
   const { state: locationState, requestLocation } = useGeolocation();
   const [firstName, setFirstName] = useState("");
   const [showAddress, setShowAddress] = useState(false);
   const [joinError, setJoinError] = useState("");
+  const [findError, setFindError] = useState("");
+  const [isFinding, setIsFinding] = useState(false);
 
   async function join() {
     if (!firstName.trim()) {
@@ -27,6 +29,18 @@ export default function RoomClient({ token }: { token: string }) {
       await joinRoom(firstName);
     } catch (error) {
       setJoinError(error instanceof Error ? error.message : "Could not join the room.");
+    }
+  }
+
+  async function handleFindSpots() {
+    setIsFinding(true);
+    setFindError("");
+    try {
+      await findSpots();
+    } catch (error) {
+      setFindError(error instanceof Error ? error.message : "Could not find meet-up spots.");
+    } finally {
+      setIsFinding(false);
     }
   }
 
@@ -93,9 +107,12 @@ export default function RoomClient({ token }: { token: string }) {
             </div>
             <ParticipantList participants={participants} />
             {room.host_participant_id === ownParticipant.id ? (
-              <button className="primary-button full-button find-spots-button" type="button">
-                Find meet-up spots
-              </button>
+              <>
+                <button className="primary-button full-button find-spots-button" type="button" onClick={handleFindSpots} disabled={isFinding}>
+                  {isFinding ? "Finding fairest spots..." : "Find meet-up spots"}
+                </button>
+                {findError && <p className="error-message" role="alert">{findError}</p>}
+              </>
             ) : (
               <p className="waiting-message">Waiting for the host...</p>
             )}

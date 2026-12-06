@@ -57,16 +57,16 @@ Status key: `[ ]` not started, `[x]` done.
 
 ## Phase 4: Fairness engine
 
-- [ ] `src/lib/fairness/`: scoring as pure functions (longest trip, then gap, then total) with unit tests on fixed sample data
-- [ ] Fairness score formula from `PRD.md`
-- [ ] `src/lib/openstreetmap/places`: nearby search for 10 to 15 open candidates around the centroid, widen radius if too few
-- [ ] `src/lib/openstreetmap/routes`: one route-matrix request using OSRM or Valhalla for all people and candidates
-- [ ] `POST /api/find-spots`: check the caller is the host, compute, save top 3 to `results`, set room status to searching then results ready (R6)
-- [ ] Estimated travel label per person (estimated road time, no live-traffic claim)
-- [ ] "Leave by" time per person
-- [ ] Warning when one person's trip is much longer
-- [ ] No-spots-found handling (widen radius, then show the state)
-- [ ] Cache results per room and add provider usage and fallback alerts
+- [x] `src/lib/fairness/`: scoring as pure functions (longest trip, then gap, then total) with unit tests on fixed sample data
+- [x] Fairness score formula from `PRD.md`
+- [x] `src/lib/openstreetmap/places`: nearby search for 10 to 15 open candidates around the centroid, widen radius if too few
+- [x] `src/lib/openstreetmap/routes`: one route-matrix request using OSRM or Valhalla for all people and candidates
+- [x] `POST /api/find-spots`: check the caller is the host, compute, save top 3 to `results`, set room status to searching then results ready (R6)
+- [x] Estimated travel label per person (estimated road time, no live-traffic claim)
+- [x] "Leave by" time per person
+- [x] Warning when one person's trip is much longer
+- [x] No-spots-found handling (widen radius, then show the state)
+- [x] Cache results per room and add provider usage and fallback alerts
 
 ## Phase 5: Screen 5 Top 3 and confirmation
 
