@@ -70,7 +70,10 @@ export function useRealtimeRoom(lookup: string) {
     }
   }, [lookup, supabase]);
 
-  async function joinRoom(firstName: string): Promise<Participant | null> {
+  async function joinRoom(
+    firstName: string,
+    location?: { latitude: number; longitude: number; source: "gps" | "address" },
+  ): Promise<Participant | null> {
     if (!room) return null;
 
     const { data: authData } = await supabase.auth.getSession();
@@ -92,7 +95,8 @@ export function useRealtimeRoom(lookup: string) {
       .maybeSingle();
 
     if (existing) {
-      const participant = existing as Participant;
+      let participant = existing as Participant;
+      if (location) participant = await updateLocation(location.latitude, location.longitude, location.source, participant);
       localStorage.setItem(`midway-participant-${room.id}`, participant.id);
       setOwnParticipant(participant);
       return participant;
@@ -112,7 +116,10 @@ export function useRealtimeRoom(lookup: string) {
         room_id: room.id,
         first_name: firstName.trim(),
         color,
-        status: "joined",
+        latitude: location?.latitude ?? null,
+        longitude: location?.longitude ?? null,
+        location_source: location?.source ?? null,
+        status: location ? "location_shared" : "joined",
         auth_user_id: userId,
       })
       .select("*")
@@ -171,9 +178,9 @@ export function useRealtimeRoom(lookup: string) {
     await loadRoom();
   }
 
-  async function updateLocation(latitude: number, longitude: number, source: "gps" | "address" | "pin", participantOverride?: Participant) {
+  async function updateLocation(latitude: number, longitude: number, source: "gps" | "address" | "pin", participantOverride?: Participant): Promise<Participant> {
     const participant = participantOverride ?? ownParticipant;
-    if (!participant) return;
+    if (!participant) throw new Error("Join the room before sharing your location.");
 
     const { data, error } = await supabase
       .from("participants")
@@ -182,8 +189,10 @@ export function useRealtimeRoom(lookup: string) {
       .select("*")
       .single();
 
-    if (error) throw error;
-    if (data) setOwnParticipant(data as Participant);
+    if (error || !data) throw error ?? new Error("Could not save your location.");
+    const updatedParticipant = data as Participant;
+    setOwnParticipant(updatedParticipant);
+    return updatedParticipant;
   }
 
   useEffect(() => {

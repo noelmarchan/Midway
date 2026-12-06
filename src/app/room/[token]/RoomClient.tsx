@@ -16,7 +16,7 @@ import { ErrorState } from "@/components/feedback/ErrorState";
 import { getSessionLocation } from "@/lib/location/session";
 
 export default function RoomClient({ token }: { token: string }) {
-  const { room, participants, results, ownParticipant, loadState, loadError, retryLoadRoom, joinRoom, updateLocation, findSpots, chooseSpot } = useRealtimeRoom(token);
+  const { room, participants, results, ownParticipant, loadState, loadError, retryLoadRoom, joinRoom, findSpots, chooseSpot } = useRealtimeRoom(token);
   const { state: locationState, requestLocation } = useGeolocation();
   const [firstName, setFirstName] = useState("");
   const [showAddress, setShowAddress] = useState(false);
@@ -107,15 +107,15 @@ export default function RoomClient({ token }: { token: string }) {
                       setIsSharingLocation(true);
                       setJoinError("");
                       try {
-                        const participant = await joinRoom(firstName);
-                        if (participant) await updateLocation(latitude, longitude, "gps", participant);
+                        await joinRoom(firstName, { latitude, longitude, source: "gps" });
                       } catch (error) {
-                        setJoinError(error instanceof Error ? error.message : "Could not share your location.");
+                        setJoinError(getErrorMessage(error, "Could not share your location."));
+                        throw error;
                       } finally {
                         setIsSharingLocation(false);
                       }
                     };
-                    if (cached) void shareLocation(cached.latitude, cached.longitude);
+                    if (cached) void shareLocation(cached.latitude, cached.longitude).catch(() => {});
                     else requestLocation(shareLocation);
                   }}
                   onAddress={() => setShowAddress(true)}
@@ -124,8 +124,7 @@ export default function RoomClient({ token }: { token: string }) {
               ) : (
                 <AddressFallback
                   onSubmit={async (latitude, longitude) => {
-                    const participant = await joinRoom(firstName);
-                    if (participant) await updateLocation(latitude, longitude, "address", participant);
+                    await joinRoom(firstName, { latitude, longitude, source: "address" });
                     setShowAddress(false);
                   }}
                   onCancel={() => setShowAddress(false)}
@@ -210,3 +209,8 @@ function RoomLoadingState() { return <main className="screen-shell"><section cla
 function ExpiredState() { return <main className="screen-shell"><section className="feedback-state glass-card"><p className="eyebrow">Room unavailable</p><h1>This room expired or was deleted</h1><Link className="primary-button full-button" href="/">Go home</Link></section></main>; }
 function RoomFullState() { return <main className="screen-shell"><section className="feedback-state glass-card"><p className="eyebrow">Room is full</p><h1>10 people have already joined</h1><Link className="primary-button full-button" href="/">Go home</Link></section></main>; }
 function LocationMessage({ title, action }: { title: string; action: () => void }) { return <div className="location-denied" role="alert"><strong>{title}</strong><p>Enter an address or try location again.</p><button className="text-button" onClick={action}>Enter an address</button></div>; }
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") return error.message;
+  return fallback;
+}

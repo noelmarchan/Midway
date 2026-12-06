@@ -97,6 +97,7 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Accessibility pass: focus rings, contrast, text labels for traffic and status
 - [x] Error states on every screen
 - [x] Accept pasted invite links and short codes in Home's join field; show retryable room errors for rejected network requests
+- [x] Save new joiners' GPS or address coordinates in their initial participant insert, avoiding a second location update that can fail under RLS
 - [x] Responsive layouts for Home, create, join, live room, results, confirmation, and modal across phone, tablet, and desktop breakpoints
 - [ ] Test on real phones (iOS Safari and Android Chrome) with location on and off
 
