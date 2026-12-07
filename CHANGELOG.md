@@ -6,6 +6,7 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Fixed
 
+- Added Midway's site referrer to Overpass requests and made HTML-response errors identify the responding host and required endpoint.
 - Replaced the stale local Overpass endpoint override with the documented global endpoint and clarified non-JSON provider response errors without exposing response bodies.
 - Switched the default place-search endpoint to the documented global Private.coffee Overpass instance; refresh room data when Realtime subscribes and poll visible room tabs as a recovery path.
 - Added participant activity heartbeats and an inactive-room cleanup rule, preserving the existing 24-hour expiration and immediate confirmed-room deletion.

@@ -25,6 +25,7 @@ export async function findPlaceCandidates(
       headers: {
         Accept: "application/json",
         "Content-Type": "application/x-www-form-urlencoded",
+        Referer: "https://midway-alpha.vercel.app/",
         "User-Agent": "Midway/0.1 (+https://midway-alpha.vercel.app)",
       },
       body: new URLSearchParams({ data: query }),
@@ -71,6 +72,18 @@ export async function findPlaceCandidates(
     const contentType =
       response.headers.get("content-type")?.split(";")[0] ??
       "unknown content type";
+    const responseHost = (() => {
+      try {
+        return new URL(response.url || endpoint).host;
+      } catch {
+        return "the configured endpoint";
+      }
+    })();
+    if (contentType === "text/html") {
+      throw new MapProviderError(
+        `OpenStreetMap returned a web page from ${responseHost}. Set Vercel's OVERPASS_API_URL to https://overpass.private.coffee/api/interpreter.`,
+      );
+    }
     throw new MapProviderError(
       `OpenStreetMap place search returned ${contentType} instead of JSON (HTTP ${response.status}).`,
     );

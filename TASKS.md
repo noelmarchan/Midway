@@ -104,6 +104,7 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Identify Midway's Overpass requests with an application User-Agent and request JSON responses
 - [x] Use a documented global Overpass instance and refresh room data after realtime connects, with a visible-tab recovery refresh
 - [x] Replace the stale local Overpass endpoint override and report non-JSON provider responses with safe content-type details
+- [x] Send the documented site referrer to Overpass and report the responding host when it serves an HTML page
 - [x] Track active room members and remove inactive rooms after 30 minutes, while keeping the 24-hour maximum lifetime
 - [ ] Apply the inactive-room cleanup migration to the linked Supabase project
 - [ ] Apply the secure guest-join RPC migration to the linked Supabase project
