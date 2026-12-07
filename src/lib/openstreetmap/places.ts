@@ -46,6 +46,15 @@ export async function findPlaceCandidates(
     );
   }
 
+  let responseText: string;
+  try {
+    responseText = await response.text();
+  } catch {
+    throw new MapProviderError(
+      "OpenStreetMap place search response could not be read.",
+    );
+  }
+
   let data: {
     elements?: Array<{
       id: number;
@@ -57,10 +66,19 @@ export async function findPlaceCandidates(
     }>;
   };
   try {
-    data = await response.json();
+    data = JSON.parse(responseText.replace(/^\uFEFF/, "")) as typeof data;
   } catch {
+    const contentType =
+      response.headers.get("content-type")?.split(";")[0] ??
+      "unknown content type";
     throw new MapProviderError(
-      "OpenStreetMap place search returned invalid data.",
+      `OpenStreetMap place search returned ${contentType} instead of JSON (HTTP ${response.status}).`,
+    );
+  }
+
+  if (!data || !Array.isArray(data.elements)) {
+    throw new MapProviderError(
+      "OpenStreetMap place search response did not contain a place list.",
     );
   }
 
