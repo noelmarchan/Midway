@@ -98,6 +98,8 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Error states on every screen
 - [x] Accept pasted invite links and short codes in Home's join field; show retryable room errors for rejected network requests
 - [x] Route guest joins through a constrained `join_room` RPC that validates the member, room status, expiry, and capacity; save location atomically with the participant
+- [x] Reload the room roster after a guest joins so RLS-hidden preview data is refreshed as a room member
+- [x] Use one OSRM matrix request for candidate routes and return recoverable JSON errors while restoring room status on failed searches
 - [ ] Apply the secure guest-join RPC migration to the linked Supabase project
 - [x] Responsive layouts for Home, create, join, live room, results, confirmation, and modal across phone, tablet, and desktop breakpoints
 - [ ] Test on real phones (iOS Safari and Android Chrome) with location on and off

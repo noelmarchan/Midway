@@ -6,6 +6,7 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Fixed
 
+- Fixed guest room rosters by reloading participants after the join RPC grants room membership; reduced meet-up search route requests to one OSRM matrix call and return JSON errors with room-status recovery when a provider fails.
 - Fixed Home's join flow to accept room codes, bare invite tokens, or pasted room links; caught rejected room lookup requests and added immediate loading feedback for invite routes.
 - Tightened create-page grid sizing on mobile to prevent intrinsic-width content from pushing the form beyond the viewport.
 - Routed guest joins through a constrained, atomic `join_room` function to avoid direct participant inserts being rejected by RLS; kept accepted GPS or address coordinates in the same join transaction.
