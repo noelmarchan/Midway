@@ -90,7 +90,7 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Fix participant insert RLS so a room's first member can join without room-read policy recursion
 - [x] Apply the participant-insert RLS migration to the linked Supabase project (confirmed by owner)
 - [x] Fix room creation so initial inserts do not depend on membership reads or a host-only update before the host exists
-- [x] Loading screen: full-screen dark map with an animated blue road network, moving green route tracer, and an illustrative estimated-time label
+- [x] Search animation: same-page map darkens in place, participant pins pulse sequentially, then slow branching blue paths follow rendered OpenStreetMap streets as junctions light up and a green route tracer loops until results or errors arrive
 - [x] Card stagger, counting number and ring animations
 - [x] Reduced-motion version of every animation
 - [x] Light mode pass

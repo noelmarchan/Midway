@@ -5,6 +5,8 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Participant, SpotResult } from "@/types";
 
+const MAP_STYLE = "https://tiles.openfreemap.org/styles/bright";
+
 maplibregl.setWorkerUrl(
   new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
 );
@@ -14,9 +16,18 @@ type SearchProjection = {
   height: number;
   midpoint: { x: number; y: number };
   networkPaths: string[];
+  nodes: Array<{
+    id: string;
+    x: number;
+    y: number;
+    isFocus: boolean;
+    delaySeconds: number;
+  }>;
   lines: Array<{
     id: string;
     path: string;
+    isFocus: boolean;
+    delaySeconds: number;
   }>;
 };
 
@@ -44,7 +55,7 @@ export function MapView({
 
     mapRef.current = new maplibregl.Map({
       container: containerRef.current,
-      style: "https://tiles.openfreemap.org/styles/bright",
+      style: MAP_STYLE,
       center: [121.0244, 14.5547],
       zoom: 11,
       attributionControl: {},
@@ -69,55 +80,110 @@ export function MapView({
     const updateProjection = () => {
       const mapContainer = map.getContainer();
       const projectedMidpoint = map.project(midpoint);
-      const networkWidth = Math.min(mapContainer.clientWidth * 0.86, 760);
-      const networkHeight = Math.min(mapContainer.clientHeight * 0.72, 520);
-      const spacingX = networkWidth / 8;
-      const spacingY = networkHeight / 8;
-      const networkPaths: string[] = [];
-      for (let row = -4; row <= 4; row += 1) {
-        const y = projectedMidpoint.y + row * spacingY;
-        const x = projectedMidpoint.x - networkWidth / 2;
-        let path = `M ${x} ${y}`;
-        for (let column = 1; column <= 8; column += 1) {
-          const bend = ((row + column) % 2 === 0 ? -1 : 1) * Math.min(10, spacingY * 0.16);
-          path += ` L ${x + column * spacingX} ${y + bend}`;
+      const styleLayers = map.getStyle().layers ?? [];
+      const roadLayerIds = styleLayers
+        .filter((layer) => layer.type === "line" && /road|street|highway|transport/i.test(layer.id))
+        .map((layer) => layer.id);
+      const roadFeatures = roadLayerIds.length > 0
+        ? map.queryRenderedFeatures(
+            [[0, 0], [mapContainer.clientWidth, mapContainer.clientHeight]],
+            { layers: roadLayerIds },
+          )
+        : [];
+      const coordinateChains: number[][][] = roadFeatures.flatMap((feature) => {
+        if (feature.geometry.type === "LineString") return [feature.geometry.coordinates as number[][]];
+        if (feature.geometry.type === "MultiLineString") return feature.geometry.coordinates as number[][][];
+        return [];
+      });
+      const roadChains = coordinateChains.map((coordinates) => coordinates
+        .filter((coordinate) => Number.isFinite(coordinate[0]) && Number.isFinite(coordinate[1]))
+        .map((coordinate) => ({
+          key: `${coordinate[0].toFixed(5)},${coordinate[1].toFixed(5)}`,
+          point: map.project([coordinate[0], coordinate[1]]),
+        }))
+        .filter((point, index, points) => index === 0 || point.key !== points[index - 1].key))
+        .filter((chain) => chain.length > 1);
+
+      const graph = new Map<string, Set<string>>();
+      const roadPoints = new Map<string, maplibregl.Point>();
+      for (const chain of roadChains) {
+        for (let index = 0; index < chain.length; index += 1) {
+          const point = chain[index];
+          roadPoints.set(point.key, point.point);
+          if (index === 0) continue;
+          const previous = chain[index - 1];
+          graph.set(point.key, graph.get(point.key) ?? new Set());
+          graph.set(previous.key, graph.get(previous.key) ?? new Set());
+          graph.get(point.key)?.add(previous.key);
+          graph.get(previous.key)?.add(point.key);
         }
-        networkPaths.push(path);
       }
-      for (let column = -4; column <= 4; column += 1) {
-        const x = projectedMidpoint.x + column * spacingX;
-        const y = projectedMidpoint.y - networkHeight / 2;
-        let path = `M ${x} ${y}`;
-        for (let row = 1; row <= 8; row += 1) {
-          const bend = ((row + column) % 2 === 0 ? -1 : 1) * Math.min(10, spacingX * 0.1);
-          path += ` L ${x + bend} ${y + row * spacingY}`;
+      const nearestRoadPoint = (point: maplibregl.Point) => {
+        let nearestKey: string | null = null;
+        let nearestDistance = Number.POSITIVE_INFINITY;
+        for (const [key, roadPoint] of roadPoints) {
+          const distance = point.dist(roadPoint);
+          if (distance < nearestDistance) {
+            nearestKey = key;
+            nearestDistance = distance;
+          }
         }
-        networkPaths.push(path);
-      }
+        return nearestKey;
+      };
+      const findRoadRoute = (startKey: string, endKey: string) => {
+        const queue = [startKey];
+        const previous = new Map<string, string | null>([[startKey, null]]);
+        for (let cursor = 0; cursor < queue.length && !previous.has(endKey); cursor += 1) {
+          const current = queue[cursor];
+          for (const neighbor of graph.get(current) ?? []) {
+            if (previous.has(neighbor)) continue;
+            previous.set(neighbor, current);
+            queue.push(neighbor);
+          }
+        }
+        if (!previous.has(endKey)) return [];
+        const route: string[] = [];
+        for (let key: string | null = endKey; key; key = previous.get(key) ?? null) route.push(key);
+        return route.reverse();
+      };
+      const networkPaths = roadChains
+        .slice(0, 220)
+        .map((chain) => chain.map((point, index) => `${index === 0 ? "M" : "L"} ${point.point.x} ${point.point.y}`).join(" "));
+      const lines: SearchProjection["lines"] = [];
+      const nodes: SearchProjection["nodes"] = [];
+      const destinationKey = nearestRoadPoint(projectedMidpoint);
+      located.forEach((participant, participantIndex) => {
+        const start = map.project([participant.longitude, participant.latitude]);
+        if (!destinationKey) return;
+        const startKey = nearestRoadPoint(start);
+        if (!startKey) return;
+        const route = findRoadRoute(startKey, destinationKey);
+        if (route.length < 2) return;
+        const isFocus = participantIndex === 0;
+        const pinSequenceDuration = located.length * 0.28;
+        const delaySeconds = pinSequenceDuration + participantIndex * 0.16 + 0.2;
+        const routePoints = route.map((key) => roadPoints.get(key)).filter((point): point is maplibregl.Point => Boolean(point));
+        const pathPoints = [start, ...routePoints, projectedMidpoint];
+        const path = pathPoints.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
+        lines.push({ id: participant.id, path, isFocus, delaySeconds });
+        routePoints.slice(1, -1).forEach((point, pointIndex) => {
+          nodes.push({
+            id: `${participant.id}-junction-${pointIndex}`,
+            x: point.x,
+            y: point.y,
+            isFocus,
+            delaySeconds: delaySeconds + pointIndex * 0.12,
+          });
+        });
+      });
 
       setSearchProjection({
         width: mapContainer.clientWidth,
         height: mapContainer.clientHeight,
         midpoint: { x: projectedMidpoint.x, y: projectedMidpoint.y },
         networkPaths,
-        lines: located.map((participant, index) => {
-          const start = map.project([participant.longitude, participant.latitude]);
-          const end = projectedMidpoint;
-          const deltaX = end.x - start.x;
-          const deltaY = end.y - start.y;
-          const length = Math.max(1, Math.hypot(deltaX, deltaY));
-          const bend = Math.min(52, length * 0.12) * (index % 2 === 0 ? 1 : -1);
-          const normalX = -deltaY / length;
-          const normalY = deltaX / length;
-          const firstBendX = start.x + deltaX * 0.36 + normalX * bend;
-          const firstBendY = start.y + deltaY * 0.36 + normalY * bend;
-          const secondBendX = start.x + deltaX * 0.72 - normalX * bend * 0.45;
-          const secondBendY = start.y + deltaY * 0.72 - normalY * bend * 0.45;
-          return {
-            id: participant.id,
-            path: `M ${start.x} ${start.y} L ${firstBendX} ${firstBendY} L ${secondBendX} ${secondBendY} L ${end.x} ${end.y}`,
-          };
-        }),
+        nodes,
+        lines,
       });
     };
 
@@ -166,6 +232,18 @@ export function MapView({
       participantMarkersRef.current = [];
     };
   }, [participants]);
+
+  useEffect(() => {
+    participantMarkersRef.current.forEach((marker, index) => {
+      const element = marker.getElement();
+      element.classList.toggle("search-origin-pin", isSearching);
+      if (isSearching) {
+        element.style.setProperty("--search-origin-delay", `${index * 0.28}s`);
+      } else {
+        element.style.removeProperty("--search-origin-delay");
+      }
+    });
+  }, [isSearching, participants]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -280,64 +358,6 @@ export function MapView({
     };
   }, [participants, selectedSpotId, spots]);
 
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    const drawSearchLines = () => {
-      if (!map.getSource("search-midpoint-lines")) {
-        map.addSource("search-midpoint-lines", {
-          type: "geojson",
-          data: { type: "FeatureCollection", features: [] },
-        });
-        map.addLayer({
-          id: "search-midpoint-lines-layer",
-          type: "line",
-          source: "search-midpoint-lines",
-          paint: {
-            "line-color": ["get", "color"],
-            "line-width": 2,
-            "line-opacity": 0.65,
-            "line-blur": 1,
-          },
-        });
-      }
-
-      const located = participants.filter(
-        (participant): participant is Participant & { latitude: number; longitude: number } =>
-          participant.latitude !== null && participant.longitude !== null,
-      );
-      const midpoint = located.length > 0
-        ? [
-            located.reduce((sum, participant) => sum + participant.longitude, 0) / located.length,
-            located.reduce((sum, participant) => sum + participant.latitude, 0) / located.length,
-          ]
-        : null;
-      const features = isSearching && midpoint
-        ? located.map((participant) => ({
-            type: "Feature" as const,
-            properties: { color: participant.color },
-            geometry: {
-              type: "LineString" as const,
-              coordinates: [[participant.longitude, participant.latitude], midpoint],
-            },
-          }))
-        : [];
-
-      (map.getSource("search-midpoint-lines") as maplibregl.GeoJSONSource).setData({
-        type: "FeatureCollection",
-        features,
-      });
-    };
-
-    if (map.isStyleLoaded()) drawSearchLines();
-    else map.once("load", drawSearchLines);
-
-    return () => {
-      map.off("load", drawSearchLines);
-    };
-  }, [isSearching, participants]);
-
   useEffect(() => () => {
     mapRef.current?.remove();
     mapRef.current = null;
@@ -369,15 +389,36 @@ export function MapView({
                 <g key={line.id}>
                   <path
                     id={`search-route-path-${index}`}
-                    className={`search-route-beam${index === 0 ? " search-route-focus" : ""}`}
+                    className={`search-route-beam${line.isFocus ? " search-route-focus" : ""}`}
                     d={line.path}
                     pathLength="100"
-                    style={{ animationDelay: `${index * 180}ms` }}
+                    style={{ animationDelay: `${line.delaySeconds}s` }}
                   />
-                  <circle className={`search-route-particle${index === 0 ? " search-route-particle-focus" : ""}`} r={index === 0 ? 7 : 5}>
-                    <animateMotion dur={`${2.1 + index * 0.16}s`} repeatCount="indefinite" path={line.path} begin={`${index * 0.2}s`} />
-                  </circle>
                 </g>
+              ))}
+              {searchProjection.nodes.map((node) => (
+                <circle
+                  key={node.id}
+                  className={`search-route-node${node.isFocus ? " search-route-node-focus" : ""}`}
+                  cx={node.x}
+                  cy={node.y}
+                  r={node.isFocus ? 3.5 : 2.5}
+                  style={{ animationDelay: `${node.delaySeconds}s` }}
+                />
+              ))}
+              {searchProjection.lines.map((line, index) => (
+                <circle
+                  key={`tracer-${line.id}`}
+                  className={`search-route-particle${line.isFocus ? " search-route-particle-focus" : ""}`}
+                  r={line.isFocus ? 7 : 4}
+                >
+                  <animateMotion
+                    dur={`${8 + (index % 4) * 0.75}s`}
+                    repeatCount="indefinite"
+                    path={line.path}
+                    begin={`${line.delaySeconds}s`}
+                  />
+                </circle>
               ))}
               <circle className="search-midpoint-core" cx={searchProjection.midpoint.x} cy={searchProjection.midpoint.y} r="5" />
             </svg>
@@ -385,7 +426,7 @@ export function MapView({
           <div className="search-map-label">
             <small><i /> MIDWAY ROUTE ANALYSIS</small>
             <strong>Finding the fairest spots</strong>
-            <span>Illustration only · comparing estimated drive times</span>
+            <span>Illustrative paths - comparing estimated drive times</span>
             <div className="search-hud-progress" aria-hidden="true"><i /></div>
           </div>
         </div>

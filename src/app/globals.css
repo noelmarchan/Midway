@@ -337,33 +337,39 @@
 .find-spots-button { margin-top: 16px; }
 .map-shell { position: relative; min-height: calc(100svh - 64px); width: 100%; }
 .maplibre-live-map { height: calc(100svh - 64px); min-height: 520px; width: 100%; background: var(--map-surface); }
-.map-shell.is-searching { position: fixed; z-index: 100; inset: 0; width: 100vw; height: 100svh; min-height: 100svh; background: var(--search-surface); }
-.map-shell.is-searching .maplibre-live-map { height: 100svh; min-height: 100svh; }
-.map-shell.is-searching .maplibre-live-map { filter: brightness(.48) saturate(.75); }
+.map-shell.is-searching .maplibre-live-map { filter: brightness(.34) saturate(.55) contrast(1.12); }
 .search-map-overlay { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .search-route-flow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
-.search-network-road { fill: none; stroke: var(--search-network); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 7 12; opacity: .78; filter: drop-shadow(0 0 6px var(--search-network)); animation: search-network-flow 2.8s linear infinite; }
-.search-route-beam { fill: none; stroke: var(--search-network); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 10px var(--search-network)); animation: search-route-trace 2.2s ease-in-out infinite; }
-.search-route-focus { stroke: var(--traffic-good); stroke-width: 8; filter: drop-shadow(0 0 14px var(--traffic-good)); }
+.search-network-road { fill: none; stroke: var(--search-network); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 7 12; opacity: .78; filter: drop-shadow(0 0 6px var(--search-network)); animation: search-network-flow 12s linear infinite; }
+.search-route-beam { fill: none; stroke: var(--search-network); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 8px var(--search-network)); animation: algo-explore 7s ease-in-out infinite; }
+.search-route-focus { stroke: var(--traffic-good); stroke-width: 7; filter: drop-shadow(0 0 12px var(--traffic-good)); animation-name: algo-best-route; }
+.search-route-node { fill: var(--search-network); transform-box: fill-box; transform-origin: center; opacity: 0; filter: drop-shadow(0 0 6px var(--search-network)); animation: algo-node-pop 4.6s ease-out infinite; }
+.search-route-node-focus { fill: var(--traffic-good); filter: drop-shadow(0 0 8px var(--traffic-good)); }
 .search-route-particle { fill: var(--search-text); stroke: var(--search-network); stroke-width: 3; filter: drop-shadow(0 0 7px var(--search-network)); }
 .search-route-particle-focus { stroke: var(--traffic-good); filter: drop-shadow(0 0 10px var(--traffic-good)); }
 .search-midpoint-core { fill: var(--traffic-good); stroke: var(--search-text); stroke-width: 3; filter: drop-shadow(0 0 12px var(--traffic-good)); }
+.live-map-pin.search-origin-pin { position: relative; z-index: 2; }
+.live-map-pin.search-origin-pin::after { position: absolute; inset: -10px; border: 2px solid var(--search-glow); border-radius: 50%; box-shadow: 0 0 16px var(--search-glow); content: ""; opacity: 0; pointer-events: none; animation: search-origin-pulse 360ms ease-out var(--search-origin-delay) 1 both; }
 .search-map-label { position: absolute; top: max(24px, env(safe-area-inset-top)); left: 50%; display: grid; gap: 6px; width: max-content; max-width: min(380px, calc(100% - 32px)); padding: 14px 20px 12px; transform: translateX(-50%); border: 1px solid color-mix(in srgb, var(--search-network) 65%, transparent); border-radius: var(--radius-card); background: var(--search-surface); color: var(--search-text); text-align: center; box-shadow: 0 0 34px color-mix(in srgb, var(--search-network) 30%, transparent), var(--shadow-glass); backdrop-filter: blur(14px); }
 .search-map-label small { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--search-network); font-size: 10px; font-weight: 800; letter-spacing: .16em; }
-.search-map-label small i { width: 7px; height: 7px; border-radius: 50%; background: var(--traffic-good); box-shadow: 0 0 12px var(--traffic-good); animation: search-hud-pulse 900ms ease-in-out infinite alternate; }
+.search-map-label small i { width: 7px; height: 7px; border-radius: 50%; background: var(--traffic-good); box-shadow: 0 0 12px var(--traffic-good); animation: search-hud-pulse 1.6s ease-in-out infinite alternate; }
 .search-map-label strong { font-size: var(--text-body); }
 .search-map-label span { color: #AFC4E8; font-size: var(--text-caption); font-weight: 400; }
 .search-hud-progress { height: 3px; overflow: hidden; border-radius: 99px; background: rgba(59,130,246,.22); }
-.search-hud-progress i { display: block; width: 34%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--traffic-good), var(--search-glow), transparent); box-shadow: 0 0 12px var(--traffic-good); animation: search-hud-scan 1.2s ease-in-out infinite; }
+.search-hud-progress i { display: block; width: 34%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--traffic-good), var(--search-glow), transparent); box-shadow: 0 0 12px var(--traffic-good); animation: search-hud-scan 2.8s ease-in-out infinite; }
 @keyframes search-radar-sweep { to { transform: rotate(360deg); } }
 @keyframes search-network-flow { to { stroke-dashoffset: -38; } }
-@keyframes search-route-trace { 0% { stroke-dashoffset: 100; opacity: .12; } 70% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes algo-explore { 0% { stroke-dashoffset: 100; opacity: .08; } 40% { stroke-dashoffset: 0; opacity: .85; } 72% { stroke-dashoffset: 0; opacity: .3; } 100% { stroke-dashoffset: 100; opacity: .08; } }
+@keyframes algo-best-route { 0% { stroke-dashoffset: 100; opacity: 0; } 30% { opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 86% { stroke-dashoffset: 0; opacity: .9; } 100% { stroke-dashoffset: 100; opacity: 0; } }
+@keyframes algo-node-pop { 0% { transform: scale(.35); opacity: 0; } 30% { transform: scale(1.6); opacity: 1; } 58% { transform: scale(1); opacity: .75; } 100% { transform: scale(.65); opacity: .18; } }
+@keyframes search-origin-pulse { 0% { opacity: 0; transform: scale(.65); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.65); } }
 @keyframes search-hud-pulse { to { opacity: .35; transform: scale(.7); } }
 @keyframes search-hud-scan { 0% { transform: translateX(-130%); } 100% { transform: translateX(330%); } }
 @media (prefers-reduced-motion: reduce) {
-  .search-network-road, .search-route-beam, .search-map-label small i, .search-hud-progress i { animation: none; }
+  .search-network-road, .search-route-beam, .search-route-node, .search-map-label small i, .search-hud-progress i { animation: none; }
   .search-route-beam { stroke-dashoffset: 0; }
   .search-route-particle { display: none; }
+  .live-map-pin.search-origin-pin::after { display: none; }
 }
 .live-map-pin {
   width: 44px;

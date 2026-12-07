@@ -6,7 +6,7 @@ Design system for Midway. Use these tokens everywhere. Do not hard-code colors, 
 
 Clean, friendly, futuristic but not cluttered. Map first: the map fills the screen and panels float over it as frosted glass. Dark mode is the default; the header toggle switches to a saved light-mode preference.
 
-Use the OpenFreeMap Bright OpenStreetMap style for detailed, recognizable streets and place labels. During search, transition to a dark navy full-screen map with a vivid blue network scan and a green moving route trace; keep the anime-inspired effects readable and clearly illustrative.
+Use the OpenFreeMap Bright OpenStreetMap style for detailed, recognizable streets and place labels. During search, keep the current page and map in place, darken the existing map, pulse each participant location in order, then animate blue pathfinding branches along the rendered street geometry, light up junctions, and cycle a slower green route tracer until search completes. The animation follows real map streets while remaining an illustration of the search process, not the final routed trip.
 
 ## Color tokens
 
@@ -24,7 +24,7 @@ Use the OpenFreeMap Bright OpenStreetMap style for detailed, recognizable street
 | `--traffic-good-text` | `#22C55E` | `#15803D` | Accessible green text |
 | `--traffic-warn` | `#F59E0B` | `#D97706` | Moderate traffic |
 | `--traffic-bad` | `#EF4444` | `#DC2626` | Heavy traffic |
-| `--search-network` | `#3B82F6` | `#2563EB` | Blue street-network scan during search |
+| `--search-network` | `#3B82F6` | `#2563EB` | Blue illustrative route options during search |
 | `--search-surface` | `rgba(5,11,27,0.94)` | `rgba(5,11,27,0.94)` | Dark search HUD and loading backdrop |
 | `--search-text` | `#E2F0FF` | `#E2F0FF` | Text and tracer highlight on the dark search screen |
 | `--search-glow` | `#86EFAC` | `#86EFAC` | Green tracer highlight |
@@ -81,7 +81,7 @@ Use Framer Motion. Keep every animation under 600 ms unless noted. All of them a
 | Screen change | Fade and 12 px slide | 250 ms, ease-out |
 | Map pin appears | Drop in with soft bounce, then a pulsing glow ring in the person's color | spring: stiffness 300, damping 18; glow loops every 2 s |
 | New person joins | Ripple spreads from their pin; avatar slides into the list | ripple 700 ms; slide 250 ms |
-| Finding spots (loading) | Full-screen dark navy map; animate a bright blue street network, send glowing tracer particles along routes, and trace a green route toward the midpoint; label this as an illustration while Midway compares estimated drive times | network flow 2.8 s loop; route trace 2.2 s loop; reduced motion stops movement |
+| Finding spots (loading) | Keep the same page and map view; darken the existing map in place, pulse participant pins one by one, then slowly draw blue branches following rendered street geometry and light their junctions while a green focus route repeats until search completes | pin pulse 360 ms with 280 ms stagger; branch cycles 7 s, network flow 12 s, tracer 8–11 s; reduced motion stops movement |
 | Top 3 cards appear | Slide up one after another | spring: stiffness 260, damping 24; 80 ms stagger |
 | Fairness ring | Ring draws from 0 to its value; number counts up | 900 ms, ease-out |
 | Route line | Draws itself along the path when a card is selected | 700 ms |
