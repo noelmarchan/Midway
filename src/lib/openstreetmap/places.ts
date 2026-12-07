@@ -39,6 +39,25 @@ type OverpassElement = {
 
 type OverpassData = { elements?: OverpassElement[] };
 
+function distanceInMeters(
+  latitudeA: number,
+  longitudeA: number,
+  latitudeB: number,
+  longitudeB: number,
+) {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const deltaLatitude = radians(latitudeB - latitudeA);
+  const deltaLongitude = radians(longitudeB - longitudeA);
+  const haversine =
+    Math.sin(deltaLatitude / 2) ** 2 +
+    Math.cos(radians(latitudeA)) *
+      Math.cos(radians(latitudeB)) *
+      Math.sin(deltaLongitude / 2) ** 2;
+  return (
+    6_371_000 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine))
+  );
+}
+
 async function requestOverpass(
   endpoint: string,
   query: string,
@@ -160,5 +179,21 @@ export async function findPlaceCandidates(
   for (const candidate of candidates) {
     if (candidate) unique.set(candidate.placeId, candidate);
   }
-  return [...unique.values()].slice(0, 15);
+  return [...unique.values()]
+    .sort(
+      (placeA, placeB) =>
+        distanceInMeters(
+          latitude,
+          longitude,
+          placeA.latitude,
+          placeA.longitude,
+        ) -
+        distanceInMeters(
+          latitude,
+          longitude,
+          placeB.latitude,
+          placeB.longitude,
+        ),
+    )
+    .slice(0, 15);
 }

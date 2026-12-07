@@ -330,11 +330,20 @@
 .map-shell { position: relative; min-height: calc(100svh - 64px); width: 100%; }
 .maplibre-live-map { height: calc(100svh - 64px); min-height: 520px; width: 100%; background: var(--map-surface); }
 .search-map-overlay { position: absolute; z-index: 2; inset: 0; display: grid; align-content: center; justify-items: center; gap: var(--space-4); pointer-events: none; }
+.search-route-flow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.search-route-beam { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 6 94; stroke-dashoffset: 100; opacity: .95; filter: drop-shadow(0 0 5px currentColor); animation: search-route-trace 1.8s ease-in-out infinite; }
+.search-midpoint-ring { fill: none; stroke: var(--primary); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: search-target-pulse 1.8s ease-out infinite; }
+.search-midpoint-core { fill: var(--primary); stroke: var(--bg); stroke-width: 2; filter: drop-shadow(0 0 8px var(--primary)); }
+.search-radar, .search-map-label { z-index: 1; }
 .search-radar { position: relative; width: clamp(200px, 34vw, 380px); aspect-ratio: 1; overflow: hidden; border: 1px solid color-mix(in srgb, var(--primary) 48%, transparent); border-radius: var(--radius-full); background: repeating-radial-gradient(circle, transparent 0 22%, color-mix(in srgb, var(--primary) 17%, transparent) 22.3% 22.6%, transparent 23% 33%); box-shadow: 0 0 40px color-mix(in srgb, var(--primary) 18%, transparent), inset 0 0 28px color-mix(in srgb, var(--primary) 14%, transparent); }
 .search-radar::before { position: absolute; inset: 0; border-radius: inherit; background: conic-gradient(from 0deg, transparent 0deg 292deg, color-mix(in srgb, var(--primary) 42%, transparent) 342deg, transparent 360deg); content: ""; animation: search-radar-sweep 1.6s linear infinite; }
 .search-radar span { position: absolute; inset: 50% auto auto 50%; width: 10px; height: 10px; transform: translate(-50%, -50%); border-radius: var(--radius-full); background: var(--primary); box-shadow: 0 0 20px var(--primary); }
-.search-map-label { padding: 8px 12px; border: 1px solid var(--surface-border); border-radius: var(--radius-full); background: var(--bg); color: var(--text); font-size: var(--text-body-small); font-weight: 600; box-shadow: var(--shadow-glass); }
+.search-map-label { display: grid; gap: 4px; max-width: min(360px, calc(100vw - 40px)); padding: 10px 16px; border: 1px solid var(--surface-border); border-radius: var(--radius-card); background: var(--bg); color: var(--text); text-align: center; box-shadow: var(--shadow-glass); }
+.search-map-label strong { font-size: var(--text-body); }
+.search-map-label span { color: var(--text-muted); font-size: var(--text-caption); font-weight: 400; }
 @keyframes search-radar-sweep { to { transform: rotate(360deg); } }
+@keyframes search-route-trace { 0% { stroke-dashoffset: 100; opacity: .2; } 55% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: .5; } }
+@keyframes search-target-pulse { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.4); } }
 .live-map-pin {
   width: 44px;
   height: 44px;

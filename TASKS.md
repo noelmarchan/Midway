@@ -65,7 +65,7 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Estimated travel label per person (estimated road time, no live-traffic claim)
 - [x] "Leave by" time per person
 - [x] Warning when one person's trip is much longer
-- [x] No-spots-found handling (widen radius, then show the state)
+- [x] No-spots-found handling (scale the centroid search radius with participant spread up to 30 km, prioritize the 15 nearest candidates, then show the state)
 - [x] Cache results per room and add provider usage and fallback alerts
 
 ## Phase 5: Screen 5 Top 3 and confirmation
@@ -90,7 +90,7 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Fix participant insert RLS so a room's first member can join without room-read policy recursion
 - [x] Apply the participant-insert RLS migration to the linked Supabase project (confirmed by owner)
 - [x] Fix room creation so initial inserts do not depend on membership reads or a host-only update before the host exists
-- [x] Loading state: radar sweep and lines toward the midpoint
+- [x] Loading state: radar sweep, participant-colored route beams, midpoint pulse, and a clear estimated-route comparison label
 - [x] Card stagger, counting number and ring animations
 - [x] Reduced-motion version of every animation
 - [x] Light mode pass
@@ -107,8 +107,8 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Send the documented site referrer to Overpass and report the responding host when it serves an HTML page
 - [x] Fall back once to a regional Overpass instance when the configured endpoint returns HTML or malformed data; keep explicit rate-limit and access-denied responses visible
 - [x] Track active room members and remove inactive rooms after 30 minutes, while keeping the 24-hour maximum lifetime
-- [ ] Apply the inactive-room cleanup migration to the linked Supabase project
-- [ ] Apply the secure guest-join RPC migration to the linked Supabase project
+- [x] Apply the inactive-room cleanup migration to the linked Supabase project (confirmed by owner)
+- [x] Apply the secure guest-join RPC migration to the linked Supabase project (confirmed by owner)
 - [x] Responsive layouts for Home, create, join, live room, results, confirmation, and modal across phone, tablet, and desktop breakpoints
 - [ ] Test on real phones (iOS Safari and Android Chrome) with location on and off
 

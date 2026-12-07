@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Participant, SpotResult } from "@/types";
@@ -8,6 +8,18 @@ import type { Participant, SpotResult } from "@/types";
 maplibregl.setWorkerUrl(
   new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
 );
+
+type SearchProjection = {
+  width: number;
+  height: number;
+  midpoint: { x: number; y: number };
+  lines: Array<{
+    id: string;
+    color: string;
+    start: { x: number; y: number };
+    end: { x: number; y: number };
+  }>;
+};
 
 export function MapView({
   participants,
@@ -22,6 +34,7 @@ export function MapView({
   onSpotSelect?: (spotId: string) => void;
   isSearching?: boolean;
 }) {
+  const [searchProjection, setSearchProjection] = useState<SearchProjection | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const participantMarkersRef = useRef<maplibregl.Marker[]>([]);
@@ -38,6 +51,54 @@ export function MapView({
       attributionControl: {},
     });
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isSearching) return;
+
+    const located = participants.filter(
+      (participant): participant is Participant & { latitude: number; longitude: number } =>
+        participant.latitude !== null && participant.longitude !== null,
+    );
+    if (located.length === 0) return;
+
+    const midpoint = [
+      located.reduce((sum, participant) => sum + participant.longitude, 0) / located.length,
+      located.reduce((sum, participant) => sum + participant.latitude, 0) / located.length,
+    ] as [number, number];
+
+    const updateProjection = () => {
+      const mapContainer = map.getContainer();
+      const projectedMidpoint = map.project(midpoint);
+      setSearchProjection({
+        width: mapContainer.clientWidth,
+        height: mapContainer.clientHeight,
+        midpoint: { x: projectedMidpoint.x, y: projectedMidpoint.y },
+        lines: located.map((participant) => {
+          const projectedParticipant = map.project([participant.longitude, participant.latitude]);
+          return {
+            id: participant.id,
+            color: participant.color,
+            start: { x: projectedParticipant.x, y: projectedParticipant.y },
+            end: { x: projectedMidpoint.x, y: projectedMidpoint.y },
+          };
+        }),
+      });
+    };
+
+    let initialFrame = 0;
+    if (map.loaded()) initialFrame = requestAnimationFrame(updateProjection);
+    else map.once("load", updateProjection);
+    map.on("move", updateProjection);
+    map.on("resize", updateProjection);
+
+    return () => {
+      cancelAnimationFrame(initialFrame);
+      map.off("load", updateProjection);
+      map.off("move", updateProjection);
+      map.off("resize", updateProjection);
+    };
+  }, [isSearching, participants]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -254,8 +315,35 @@ export function MapView({
       <div ref={containerRef} className="maplibre-live-map" role="region" aria-label="Room map with participant locations and ranked meet-up spots" />
       {isSearching && (
         <div className="search-map-overlay" role="status" aria-label="Finding the fairest spots">
+          {searchProjection && (
+            <svg
+              className="search-route-flow"
+              aria-hidden="true"
+              viewBox={`0 0 ${searchProjection.width} ${searchProjection.height}`}
+              preserveAspectRatio="none"
+            >
+              {searchProjection.lines.map((line, index) => (
+                <line
+                  key={line.id}
+                  className="search-route-beam"
+                  x1={line.start.x}
+                  y1={line.start.y}
+                  x2={line.end.x}
+                  y2={line.end.y}
+                  pathLength="100"
+                  stroke={line.color}
+                  style={{ animationDelay: `${index * 180}ms` }}
+                />
+              ))}
+              <circle className="search-midpoint-ring" cx={searchProjection.midpoint.x} cy={searchProjection.midpoint.y} r="16" />
+              <circle className="search-midpoint-core" cx={searchProjection.midpoint.x} cy={searchProjection.midpoint.y} r="5" />
+            </svg>
+          )}
           <div className="search-radar" aria-hidden="true"><span /></div>
-          <span className="search-map-label">Finding the fairest spots...</span>
+          <div className="search-map-label">
+            <strong>Finding the fairest spots</strong>
+            <span>Searching places and comparing estimated drive times</span>
+          </div>
         </div>
       )}
     </div>

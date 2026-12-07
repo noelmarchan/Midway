@@ -12,6 +12,25 @@ import {
 
 export const maxDuration = 60;
 
+function distanceInMeters(
+  latitudeA: number,
+  longitudeA: number,
+  latitudeB: number,
+  longitudeB: number,
+) {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const deltaLatitude = radians(latitudeB - latitudeA);
+  const deltaLongitude = radians(longitudeB - longitudeA);
+  const haversine =
+    Math.sin(deltaLatitude / 2) ** 2 +
+    Math.cos(radians(latitudeA)) *
+      Math.cos(radians(latitudeB)) *
+      Math.sin(deltaLongitude / 2) ** 2;
+  return (
+    6_371_000 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine))
+  );
+}
+
 export async function POST(request: NextRequest) {
   let restoreRoomStatus: (() => Promise<void>) | null = null;
 
@@ -136,9 +155,27 @@ export async function POST(request: NextRequest) {
       located.reduce((sum, participant) => sum + participant.longitude!, 0) /
       located.length;
 
-    let candidates = await findPlaceCandidates(latitude, longitude, 3000);
-    if (candidates.length < 10)
-      candidates = await findPlaceCandidates(latitude, longitude, 6000);
+    const furthestParticipantFromCenter = Math.max(
+      ...located.map((participant) =>
+        distanceInMeters(
+          latitude,
+          longitude,
+          participant.latitude!,
+          participant.longitude!,
+        ),
+      ),
+    );
+    const maxSearchRadiusMeters = Math.min(
+      30_000,
+      Math.max(12_000, Math.ceil(furthestParticipantFromCenter / 1000) * 1000),
+    );
+    const searchRadii = [...new Set([3000, 6000, maxSearchRadiusMeters])];
+
+    let candidates = [] as Awaited<ReturnType<typeof findPlaceCandidates>>;
+    for (const radiusMeters of searchRadii) {
+      candidates = await findPlaceCandidates(latitude, longitude, radiusMeters);
+      if (candidates.length >= 10) break;
+    }
     if (candidates.length < 3) {
       await restoreStatus();
       return NextResponse.json(

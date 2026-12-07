@@ -6,11 +6,13 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Fixed
 
+- Scaled the candidate search radius with participant spread up to 30 km and prioritized the 15 nearest candidates for groups meeting across distant towns.
 - Added a single location-matched regional Overpass fallback when the configured endpoint returns an HTML or malformed response; explicit rate-limit and access-denied responses still surface directly.
 - Added Midway's site referrer to Overpass requests and made HTML-response errors identify the responding host and required endpoint.
 - Replaced the stale local Overpass endpoint override with the documented global endpoint and clarified non-JSON provider response errors without exposing response bodies.
 - Switched the default place-search endpoint to the documented global Private.coffee Overpass instance; refresh room data when Realtime subscribes and poll visible room tabs as a recovery path.
 - Added participant activity heartbeats and an inactive-room cleanup rule, preserving the existing 24-hour expiration and immediate confirmed-room deletion.
+- Confirmed with the owner that the inactive-room cleanup and secure guest-join RPC migrations are applied to the linked Supabase project.
 - Added a descriptive Midway User-Agent and JSON Accept header to Overpass requests to address HTTP 406 rejections.
 - Replaced the create-room screen's hard-coded host row with the live participant roster; bounded Overpass and OSRM requests and surfaced safe provider-specific errors for failed searches.
 - Fixed guest room rosters by reloading participants after the join RPC grants room membership; reduced meet-up search route requests to one OSRM matrix call and return JSON errors with room-status recovery when a provider fails.
@@ -28,6 +30,7 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Added
 
+- Added an animated route-search visualization with participant-colored beams converging at the midpoint, a midpoint pulse, and copy clarifying that it compares estimated drive times.
 - Added the project README with local setup, Supabase migrations and auth, environment variables, scripts, deployment steps, and version 1 behavior.
 - Added a Home location permission step with an explicit user action, a 30-minute session-only location handoff into created or joined rooms, and a continue-without-location path.
 - Expanded phone and tablet layouts across Home, create, join, live room, results, confirmation, and the join modal; added safe-area spacing and short-screen map sheet sizing.

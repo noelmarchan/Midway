@@ -77,7 +77,7 @@ Use Framer Motion. Keep every animation under 600 ms unless noted. All of them a
 | Screen change | Fade and 12 px slide | 250 ms, ease-out |
 | Map pin appears | Drop in with soft bounce, then a pulsing glow ring in the person's color | spring: stiffness 300, damping 18; glow loops every 2 s |
 | New person joins | Ripple spreads from their pin; avatar slides into the list | ripple 700 ms; slide 250 ms |
-| Finding spots (loading) | Radar sweep from map center; thin lines draw from each person toward the midpoint and glow | sweep 1.6 s loop; lines 600 ms each |
+| Finding spots (loading) | Radar sweep, participant-colored beams converge on the midpoint, and a pulse marks the shared center; show that Midway is searching places and comparing estimated drive times | sweep 1.6 s loop; beams trace 1.8 s loop; reduced motion stops both |
 | Top 3 cards appear | Slide up one after another | spring: stiffness 260, damping 24; 80 ms stagger |
 | Fairness ring | Ring draws from 0 to its value; number counts up | 900 ms, ease-out |
 | Route line | Draws itself along the path when a card is selected | 700 ms |
