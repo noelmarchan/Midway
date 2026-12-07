@@ -100,6 +100,7 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Route guest joins through a constrained `join_room` RPC that validates the member, room status, expiry, and capacity; save location atomically with the participant
 - [x] Reload the room roster after a guest joins so RLS-hidden preview data is refreshed as a room member
 - [x] Use one OSRM matrix request for candidate routes and return recoverable JSON errors while restoring room status on failed searches
+- [x] Show the realtime participant roster on the create-room screen and bound OpenStreetMap provider requests with specific retry errors
 - [ ] Apply the secure guest-join RPC migration to the linked Supabase project
 - [x] Responsive layouts for Home, create, join, live room, results, confirmation, and modal across phone, tablet, and desktop breakpoints
 - [ ] Test on real phones (iOS Safari and Android Chrome) with location on and off

@@ -1,3 +1,5 @@
+import { MapProviderError } from "@/lib/openstreetmap/provider-error";
+
 export interface RouteEstimate {
   participantId: string;
   placeId: string;
@@ -32,20 +34,42 @@ export async function getRouteEstimates(
   );
   url.searchParams.set("annotations", "duration,distance");
 
-  const response = await fetch(url, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!response.ok) throw new Error("OSRM route estimation is unavailable.");
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    throw new MapProviderError(
+      timedOut
+        ? "OSRM road routing timed out. Please try again shortly."
+        : "OSRM road routing is temporarily unavailable. Please try again.",
+    );
+  }
+  if (!response.ok) {
+    throw new MapProviderError(
+      `OSRM road routing returned HTTP ${response.status}. Please try again shortly.`,
+    );
+  }
 
-  const data = (await response.json()) as {
+  let data: {
     code?: string;
     durations?: Array<Array<number | null>>;
     distances?: Array<Array<number | null>>;
   };
+  try {
+    data = (await response.json()) as typeof data;
+  } catch {
+    throw new MapProviderError("OSRM road routing returned invalid data.");
+  }
 
-  if (data.code !== "Ok" || !data.durations)
-    throw new Error("OSRM route estimation failed.");
+  if (data.code !== "Ok" || !data.durations) {
+    throw new MapProviderError(
+      `OSRM could not estimate routes (${data.code ?? "unknown error"}). Please check the locations and try again.`,
+    );
+  }
 
   participants.forEach((participant, participantIndex) => {
     places.forEach((place, placeIndex) => {

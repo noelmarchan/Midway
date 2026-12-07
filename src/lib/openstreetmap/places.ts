@@ -1,3 +1,5 @@
+import { MapProviderError } from "@/lib/openstreetmap/provider-error";
+
 export interface PlaceCandidate {
   placeId: string;
   name: string;
@@ -11,27 +13,58 @@ export async function findPlaceCandidates(
   longitude: number,
   radiusMeters = 3000,
 ): Promise<PlaceCandidate[]> {
-  const endpoint = process.env.OVERPASS_API_URL ?? "https://overpass-api.de/api/interpreter";
-  const query = `[out:json][timeout:25];(nwr["amenity"~"restaurant|cafe|cinema|fast_food|food_court"](around:${radiusMeters},${latitude},${longitude});nwr["shop"="mall"](around:${radiusMeters},${latitude},${longitude});nwr["leisure"~"park|plaza"](around:${radiusMeters},${latitude},${longitude}););out center tags;`;
+  const endpoint =
+    process.env.OVERPASS_API_URL ?? "https://overpass-api.de/api/interpreter";
+  const query = `[out:json][timeout:10];(nwr["amenity"~"restaurant|cafe|cinema|fast_food|food_court"](around:${radiusMeters},${latitude},${longitude});nwr["shop"="mall"](around:${radiusMeters},${latitude},${longitude});nwr["leisure"~"park|plaza"](around:${radiusMeters},${latitude},${longitude}););out center tags;`;
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ data: query }),
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ data: query }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
+    });
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    throw new MapProviderError(
+      timedOut
+        ? "OpenStreetMap place search timed out. Please try again shortly."
+        : "OpenStreetMap place search is temporarily unavailable. Please try again.",
+    );
+  }
 
-  if (!response.ok) throw new Error("OpenStreetMap place search is unavailable.");
+  if (!response.ok) {
+    throw new MapProviderError(
+      `OpenStreetMap place search returned HTTP ${response.status}. Please try again shortly.`,
+    );
+  }
 
-  const data = await response.json() as {
-    elements?: Array<{ id: number; type: string; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }>;
+  let data: {
+    elements?: Array<{
+      id: number;
+      type: string;
+      lat?: number;
+      lon?: number;
+      center?: { lat: number; lon: number };
+      tags?: Record<string, string>;
+    }>;
   };
+  try {
+    data = await response.json();
+  } catch {
+    throw new MapProviderError(
+      "OpenStreetMap place search returned invalid data.",
+    );
+  }
 
-  const candidates: Array<PlaceCandidate | null> = (data.elements ?? [])
-    .map((element) => {
+  const candidates: Array<PlaceCandidate | null> = (data.elements ?? []).map(
+    (element) => {
       const pointLatitude = element.lat ?? element.center?.lat;
       const pointLongitude = element.lon ?? element.center?.lon;
-      if (pointLatitude === undefined || pointLongitude === undefined) return null;
+      if (pointLatitude === undefined || pointLongitude === undefined)
+        return null;
 
       const tags = element.tags ?? {};
       const name = tags.name?.trim();
@@ -40,11 +73,16 @@ export async function findPlaceCandidates(
       return {
         placeId: `osm:${element.type}:${element.id}`,
         name,
-        address: tags["addr:full"] ?? tags["addr:housename"] ?? tags["addr:street"] ?? null,
+        address:
+          tags["addr:full"] ??
+          tags["addr:housename"] ??
+          tags["addr:street"] ??
+          null,
         latitude: pointLatitude,
         longitude: pointLongitude,
       } satisfies PlaceCandidate;
-    });
+    },
+  );
 
   const unique = new Map<string, PlaceCandidate>();
   for (const candidate of candidates) {

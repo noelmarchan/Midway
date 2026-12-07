@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Copy, MapPin, Share2, Users } from "lucide-react";
+import { useRealtimeRoom } from "@/hooks/useRealtimeRoom";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createInviteToken, createShortCode } from "@/lib/room/token";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { ParticipantList } from "@/components/room/ParticipantList";
 import { getSessionLocation } from "@/lib/location/session";
 
 type CreatedRoom = {
@@ -22,10 +24,12 @@ export default function CreateRoomPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const liveRoom = useRealtimeRoom(room?.inviteToken ?? "");
 
-  const inviteUrl = room && typeof window !== "undefined"
-    ? `${window.location.origin}/room/${room.inviteToken}`
-    : "";
+  const inviteUrl =
+    room && typeof window !== "undefined"
+      ? `${window.location.origin}/room/${room.inviteToken}`
+      : "";
 
   async function createRoom() {
     const name = roomName.trim();
@@ -39,7 +43,8 @@ export default function CreateRoomPage() {
 
     try {
       const supabase = createSupabaseBrowserClient();
-      const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
+      const { data: authData, error: authError } =
+        await supabase.auth.signInAnonymously();
       if (authError || !authData.user) {
         throw authError ?? new Error("Anonymous sign-in failed.");
       }
@@ -50,16 +55,14 @@ export default function CreateRoomPage() {
       const participantId = crypto.randomUUID();
       const sharedLocation = getSessionLocation();
 
-      const { error: roomError } = await supabase
-        .from("rooms")
-        .insert({
-          id: roomId,
-          name,
-          host_participant_id: participantId,
-          invite_token: inviteToken,
-          short_code: shortCode,
-          status: "open",
-        });
+      const { error: roomError } = await supabase.from("rooms").insert({
+        id: roomId,
+        name,
+        host_participant_id: participantId,
+        invite_token: inviteToken,
+        short_code: shortCode,
+        status: "open",
+      });
 
       if (roomError) {
         throw roomError ?? new Error("Could not create the room.");
@@ -92,7 +95,11 @@ export default function CreateRoomPage() {
         locationShared: Boolean(sharedLocation),
       });
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Could not create the room.");
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Could not create the room.",
+      );
     } finally {
       setIsCreating(false);
     }
@@ -126,7 +133,9 @@ export default function CreateRoomPage() {
         <Link className="icon-button" href="/" aria-label="Back home">
           <ArrowLeft size={20} />
         </Link>
-        <div className="brand-mark compact" aria-hidden="true"><MapPin size={16} /></div>
+        <div className="brand-mark compact" aria-hidden="true">
+          <MapPin size={16} />
+        </div>
         <span>Midway</span>
         <ThemeToggle />
       </header>
@@ -145,10 +154,18 @@ export default function CreateRoomPage() {
             disabled={Boolean(room) || isCreating}
           />
 
-          {error && <p className="error-message" role="alert">{error}</p>}
+          {error && (
+            <p className="error-message" role="alert">
+              {error}
+            </p>
+          )}
 
           {!room ? (
-            <button className="primary-button full-button create-button" onClick={createRoom} disabled={isCreating || !roomName.trim()}>
+            <button
+              className="primary-button full-button create-button"
+              onClick={createRoom}
+              disabled={isCreating || !roomName.trim()}
+            >
               {isCreating ? "Creating room..." : "Create room"}
             </button>
           ) : (
@@ -156,14 +173,33 @@ export default function CreateRoomPage() {
               <span>Invite link</span>
               <div className="invite-link">
                 <code>{inviteUrl}</code>
-                <button className="icon-button" aria-label="Copy invite link" onClick={copyInvite}>
+                <button
+                  className="icon-button"
+                  aria-label="Copy invite link"
+                  onClick={copyInvite}
+                >
                   <Copy size={18} />
                 </button>
               </div>
-              {copied && <p className="copy-status" role="status">Invite link copied</p>}
-              <div className="short-code"><span>Short code</span><strong>{room.shortCode}</strong></div>
-              <button className="secondary-button full-button" onClick={shareInvite}><Share2 size={18} /> Share invite</button>
-              <Link className="primary-button full-button" href={`/room/${room.inviteToken}`}>
+              {copied && (
+                <p className="copy-status" role="status">
+                  Invite link copied
+                </p>
+              )}
+              <div className="short-code">
+                <span>Short code</span>
+                <strong>{room.shortCode}</strong>
+              </div>
+              <button
+                className="secondary-button full-button"
+                onClick={shareInvite}
+              >
+                <Share2 size={18} /> Share invite
+              </button>
+              <Link
+                className="primary-button full-button"
+                href={`/room/${room.inviteToken}`}
+              >
                 Open live room
               </Link>
             </div>
@@ -176,18 +212,24 @@ export default function CreateRoomPage() {
               <p className="eyebrow">Live room</p>
               <h2>People joined</h2>
             </div>
-            <span className="count-badge"><Users size={15} /> {room ? 1 : 0} / 10</span>
+            <span className="count-badge">
+              <Users size={15} /> {room ? liveRoom.participants.length || 1 : 0}{" "}
+              / 10
+            </span>
           </div>
           {room ? (
-            <div className="participant-list">
-              <div className="participant-row">
-                <div className="avatar" style={{ background: "var(--participant-1)" }}>HO</div>
-                <div><strong>Host</strong><span>{room.locationShared ? "Location shared" : "Joined"}</span></div>
-                <span className={`status-chip${room.locationShared ? " good" : ""}`}>{room.locationShared ? "Location shared" : "Joined"}</span>
-              </div>
-            </div>
+            liveRoom.loadError ? (
+              <p className="error-message" role="alert">
+                {liveRoom.loadError}
+              </p>
+            ) : (
+              <ParticipantList participants={liveRoom.participants} />
+            )
           ) : (
-            <div className="empty-state"><Users size={28} /><p>Create the room to see joined people.</p></div>
+            <div className="empty-state">
+              <Users size={28} />
+              <p>Create the room to see joined people.</p>
+            </div>
           )}
         </aside>
       </section>

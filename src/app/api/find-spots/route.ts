@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { findPlaceCandidates } from "@/lib/openstreetmap/places";
 import { getRouteEstimates } from "@/lib/openstreetmap/routes";
+import { MapProviderError } from "@/lib/openstreetmap/provider-error";
 import { calculateFairnessScore, rankCandidates } from "@/lib/fairness/score";
 import {
   calculateLeaveBy,
@@ -251,7 +252,7 @@ export async function POST(request: NextRequest) {
       warning,
       cached: false,
     });
-  } catch {
+  } catch (error) {
     try {
       await restoreStatus();
     } catch {
@@ -260,7 +261,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "The meet-up search failed while contacting a map or route service. Please try again.",
+          error instanceof MapProviderError
+            ? error.message
+            : "The meet-up search failed unexpectedly. Please try again.",
       },
       { status: 502 },
     );
