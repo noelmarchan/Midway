@@ -6,6 +6,7 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Fixed
 
+- Added a descriptive Midway User-Agent and JSON Accept header to Overpass requests to address HTTP 406 rejections.
 - Replaced the create-room screen's hard-coded host row with the live participant roster; bounded Overpass and OSRM requests and surfaced safe provider-specific errors for failed searches.
 - Fixed guest room rosters by reloading participants after the join RPC grants room membership; reduced meet-up search route requests to one OSRM matrix call and return JSON errors with room-status recovery when a provider fails.
 - Fixed Home's join flow to accept room codes, bare invite tokens, or pasted room links; caught rejected room lookup requests and added immediate loading feedback for invite routes.

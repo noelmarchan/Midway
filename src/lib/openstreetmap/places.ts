@@ -21,7 +21,11 @@ export async function findPlaceCandidates(
   try {
     response = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "Midway/0.1 (+https://midway-alpha.vercel.app)",
+      },
       body: new URLSearchParams({ data: query }),
       cache: "no-store",
       signal: AbortSignal.timeout(12_000),
