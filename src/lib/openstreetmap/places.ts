@@ -8,8 +8,25 @@ export interface PlaceCandidate {
   longitude: number;
 }
 
-const FALLBACK_ENDPOINT =
-  "https://maps.vk.com/osm/tools/overpass/api/interpreter";
+function getRegionalFallbackEndpoint(
+  latitude: number,
+  longitude: number,
+): string {
+  let region = "api-as";
+
+  if (longitude < -30) {
+    if (latitude < -5) region = "api-sa";
+    else if (latitude < 35 && longitude > -120) region = "api-ca";
+    else region = "api-na";
+  } else if (longitude >= -25 && longitude <= 55) {
+    region = latitude < -35 ? "api-af" : "api";
+    if (latitude < -35 && longitude > 110) region = "api-oc";
+  } else if (latitude < -10 && longitude > 110) {
+    region = "api-oc";
+  }
+
+  return `https://ovp.dresel.systems/${region}/interpreter`;
+}
 
 type OverpassElement = {
   id: number;
@@ -98,17 +115,18 @@ export async function findPlaceCandidates(
 
   if (!data) {
     try {
-      const fallback = await requestOverpass(FALLBACK_ENDPOINT, query);
+      const fallbackEndpoint = getRegionalFallbackEndpoint(latitude, longitude);
+      const fallback = await requestOverpass(fallbackEndpoint, query);
       data = fallback.data;
       if (!data) {
         throw new MapProviderError(
-          `OpenStreetMap place search received ${primaryFailure} from the configured endpoint and ${fallback.reason ?? "an invalid response"} from its fallback. Please try again shortly.`,
+          `OpenStreetMap place search received ${primaryFailure} from the configured endpoint and ${fallback.reason ?? "an invalid response"} from its regional fallback. Please try again shortly.`,
         );
       }
     } catch (error) {
       if (error instanceof MapProviderError) throw error;
       throw new MapProviderError(
-        "OpenStreetMap place search is temporarily unavailable from both public endpoints. Please try again.",
+        "OpenStreetMap place search is temporarily unavailable from the configured and regional public endpoints. Please try again.",
       );
     }
   }
