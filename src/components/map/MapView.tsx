@@ -69,17 +69,30 @@ export function MapView({
     const updateProjection = () => {
       const mapContainer = map.getContainer();
       const projectedMidpoint = map.project(midpoint);
-      const spacing = Math.max(18, Math.min(30, mapContainer.clientWidth / 14));
+      const networkWidth = Math.min(mapContainer.clientWidth * 0.86, 760);
+      const networkHeight = Math.min(mapContainer.clientHeight * 0.72, 520);
+      const spacingX = networkWidth / 8;
+      const spacingY = networkHeight / 8;
       const networkPaths: string[] = [];
-      for (let row = -3; row <= 3; row += 1) {
-        const y = projectedMidpoint.y + row * spacing;
-        const x = projectedMidpoint.x - spacing * 4;
-        networkPaths.push(`M ${x} ${y} h ${spacing * 1.5} l ${spacing * 0.5} ${row % 2 ? -6 : 6} h ${spacing} l ${spacing * 0.5} ${row % 2 ? 6 : -6} h ${spacing * 1.5}`);
+      for (let row = -4; row <= 4; row += 1) {
+        const y = projectedMidpoint.y + row * spacingY;
+        const x = projectedMidpoint.x - networkWidth / 2;
+        let path = `M ${x} ${y}`;
+        for (let column = 1; column <= 8; column += 1) {
+          const bend = ((row + column) % 2 === 0 ? -1 : 1) * Math.min(10, spacingY * 0.16);
+          path += ` L ${x + column * spacingX} ${y + bend}`;
+        }
+        networkPaths.push(path);
       }
       for (let column = -4; column <= 4; column += 1) {
-        const x = projectedMidpoint.x + column * spacing;
-        const y = projectedMidpoint.y - spacing * 3;
-        networkPaths.push(`M ${x} ${y} v ${spacing} l ${column % 2 ? -6 : 6} ${spacing * 0.5} v ${spacing} l ${column % 2 ? 6 : -6} ${spacing * 0.5} v ${spacing}`);
+        const x = projectedMidpoint.x + column * spacingX;
+        const y = projectedMidpoint.y - networkHeight / 2;
+        let path = `M ${x} ${y}`;
+        for (let row = 1; row <= 8; row += 1) {
+          const bend = ((row + column) % 2 === 0 ? -1 : 1) * Math.min(10, spacingX * 0.1);
+          path += ` L ${x + bend} ${y + row * spacingY}`;
+        }
+        networkPaths.push(path);
       }
 
       setSearchProjection({
@@ -353,20 +366,27 @@ export function MapView({
                 />
               ))}
               {searchProjection.lines.map((line, index) => (
-                <path
-                  key={line.id}
-                  className={`search-route-beam${index === 0 ? " search-route-focus" : ""}`}
-                  d={line.path}
-                  pathLength="100"
-                  style={{ animationDelay: `${index * 180}ms` }}
-                />
+                <g key={line.id}>
+                  <path
+                    id={`search-route-path-${index}`}
+                    className={`search-route-beam${index === 0 ? " search-route-focus" : ""}`}
+                    d={line.path}
+                    pathLength="100"
+                    style={{ animationDelay: `${index * 180}ms` }}
+                  />
+                  <circle className={`search-route-particle${index === 0 ? " search-route-particle-focus" : ""}`} r={index === 0 ? 7 : 5}>
+                    <animateMotion dur={`${2.1 + index * 0.16}s`} repeatCount="indefinite" path={line.path} begin={`${index * 0.2}s`} />
+                  </circle>
+                </g>
               ))}
               <circle className="search-midpoint-core" cx={searchProjection.midpoint.x} cy={searchProjection.midpoint.y} r="5" />
             </svg>
           )}
           <div className="search-map-label">
+            <small><i /> MIDWAY ROUTE ANALYSIS</small>
             <strong>Finding the fairest spots</strong>
-            <span>Illustrative route search · comparing estimated drive times</span>
+            <span>Illustration only · comparing estimated drive times</span>
+            <div className="search-hud-progress" aria-hidden="true"><i /></div>
           </div>
         </div>
       )}
