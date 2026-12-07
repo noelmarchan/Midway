@@ -6,6 +6,8 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Fixed
 
+- Switched the default place-search endpoint to the documented global Private.coffee Overpass instance; refresh room data when Realtime subscribes and poll visible room tabs as a recovery path.
+- Added participant activity heartbeats and an inactive-room cleanup rule, preserving the existing 24-hour expiration and immediate confirmed-room deletion.
 - Added a descriptive Midway User-Agent and JSON Accept header to Overpass requests to address HTTP 406 rejections.
 - Replaced the create-room screen's hard-coded host row with the live participant roster; bounded Overpass and OSRM requests and surfaced safe provider-specific errors for failed searches.
 - Fixed guest room rosters by reloading participants after the join RPC grants room membership; reduced meet-up search route requests to one OSRM matrix call and return JSON errors with room-status recovery when a provider fails.

@@ -53,7 +53,7 @@ Optional provider endpoint overrides. Leave these unset to use the public defaul
 
 | Key | Default |
 | --- | --- |
-| `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` |
+| `OVERPASS_API_URL` | `https://overpass.private.coffee/api/interpreter` |
 | `NOMINATIM_API_URL` | `https://nominatim.openstreetmap.org` |
 | `OSRM_API_URL` | `https://router.project-osrm.org` |
 

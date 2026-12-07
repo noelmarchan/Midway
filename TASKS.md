@@ -102,6 +102,9 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Use one OSRM matrix request for candidate routes and return recoverable JSON errors while restoring room status on failed searches
 - [x] Show the realtime participant roster on the create-room screen and bound OpenStreetMap provider requests with specific retry errors
 - [x] Identify Midway's Overpass requests with an application User-Agent and request JSON responses
+- [x] Use a documented global Overpass instance and refresh room data after realtime connects, with a visible-tab recovery refresh
+- [x] Track active room members and remove inactive rooms after 30 minutes, while keeping the 24-hour maximum lifetime
+- [ ] Apply the inactive-room cleanup migration to the linked Supabase project
 - [ ] Apply the secure guest-join RPC migration to the linked Supabase project
 - [x] Responsive layouts for Home, create, join, live room, results, confirmation, and modal across phone, tablet, and desktop breakpoints
 - [ ] Test on real phones (iOS Safari and Android Chrome) with location on and off

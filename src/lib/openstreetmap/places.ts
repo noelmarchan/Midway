@@ -14,7 +14,8 @@ export async function findPlaceCandidates(
   radiusMeters = 3000,
 ): Promise<PlaceCandidate[]> {
   const endpoint =
-    process.env.OVERPASS_API_URL ?? "https://overpass-api.de/api/interpreter";
+    process.env.OVERPASS_API_URL ??
+    "https://overpass.private.coffee/api/interpreter";
   const query = `[out:json][timeout:10];(nwr["amenity"~"restaurant|cafe|cinema|fast_food|food_court"](around:${radiusMeters},${latitude},${longitude});nwr["shop"="mall"](around:${radiusMeters},${latitude},${longitude});nwr["leisure"~"park|plaza"](around:${radiusMeters},${latitude},${longitude}););out center tags;`;
 
   let response: Response;

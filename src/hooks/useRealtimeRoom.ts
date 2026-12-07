@@ -29,6 +29,10 @@ export function useRealtimeRoom(lookup: string) {
       }
       if (!rooms?.length) {
         setLoadError(null);
+        setRoom(null);
+        setParticipants([]);
+        setResults([]);
+        setOwnParticipant(null);
         setLoadState("expired");
         return;
       }
@@ -104,6 +108,26 @@ export function useRealtimeRoom(lookup: string) {
       setLoadState("error");
     }
   }, [lookup, supabase]);
+
+  const activeRoomId = room?.id;
+  const activeParticipantId = ownParticipant?.id;
+  useEffect(() => {
+    if (!activeRoomId || !activeParticipantId) return;
+
+    const touchActivity = async () => {
+      try {
+        await supabase.rpc("touch_room_activity", {
+          p_room_id: activeRoomId,
+        });
+      } catch {
+        // Activity updates are best-effort while the user is online.
+      }
+    };
+    touchActivity();
+    const heartbeat = window.setInterval(touchActivity, 5 * 60 * 1000);
+
+    return () => window.clearInterval(heartbeat);
+  }, [activeParticipantId, activeRoomId, supabase]);
 
   async function joinRoom(
     firstName: string,
@@ -225,9 +249,9 @@ export function useRealtimeRoom(lookup: string) {
   }
 
   useEffect(() => {
-    queueMicrotask(() => void loadRoom());
-
     if (!lookup) return;
+
+    queueMicrotask(() => void loadRoom());
 
     const channel = supabase
       .channel(`room-preview-${lookup}`)
@@ -252,9 +276,17 @@ export function useRealtimeRoom(lookup: string) {
           void loadRoom();
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void loadRoom();
+      });
+
+    // Keep the roster current if a realtime event is missed or the socket drops.
+    const refreshInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadRoom();
+    }, 15_000);
 
     return () => {
+      window.clearInterval(refreshInterval);
       void supabase.removeChannel(channel);
     };
   }, [lookup, loadRoom, supabase]);

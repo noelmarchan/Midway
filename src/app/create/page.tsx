@@ -213,12 +213,15 @@ export default function CreateRoomPage() {
               <h2>People joined</h2>
             </div>
             <span className="count-badge">
-              <Users size={15} /> {room ? liveRoom.participants.length || 1 : 0}{" "}
-              / 10
+              <Users size={15} /> {room ? liveRoom.participants.length : 0} / 10
             </span>
           </div>
           {room ? (
-            liveRoom.loadError ? (
+            liveRoom.loadState === "expired" ? (
+              <p className="error-message" role="status">
+                This room closed after it was inactive.
+              </p>
+            ) : liveRoom.loadError ? (
               <p className="error-message" role="alert">
                 {liveRoom.loadError}
               </p>
