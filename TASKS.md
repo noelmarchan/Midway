@@ -90,7 +90,7 @@ Status key: `[ ]` not started, `[x]` done.
 - [x] Fix participant insert RLS so a room's first member can join without room-read policy recursion
 - [x] Apply the participant-insert RLS migration to the linked Supabase project (confirmed by owner)
 - [x] Fix room creation so initial inserts do not depend on membership reads or a host-only update before the host exists
-- [x] Loading state: radar sweep, participant-colored route beams, midpoint pulse, and a clear estimated-route comparison label
+- [x] Loading state: darkened map, animated blue road-network scan, green route trace, and an illustrative estimated-time label
 - [x] Card stagger, counting number and ring animations
 - [x] Reduced-motion version of every animation
 - [x] Light mode pass

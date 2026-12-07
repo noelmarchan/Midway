@@ -30,7 +30,7 @@ All notable changes to Midway are recorded here, newest first. Format follows [K
 
 ### Added
 
-- Added an animated route-search visualization with participant-colored beams converging at the midpoint, a midpoint pulse, and copy clarifying that it compares estimated drive times.
+- Replaced the radar search overlay with a darkened street map, animated blue road-network scan, green route trace, and copy clarifying that the illustration compares estimated drive times rather than showing live road geometry.
 - Added the project README with local setup, Supabase migrations and auth, environment variables, scripts, deployment steps, and version 1 behavior.
 - Added a Home location permission step with an explicit user action, a 30-minute session-only location handoff into created or joined rooms, and a continue-without-location path.
 - Expanded phone and tablet layouts across Home, create, join, live room, results, confirmation, and the join modal; added safe-area spacing and short-screen map sheet sizing.

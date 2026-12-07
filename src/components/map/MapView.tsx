@@ -13,11 +13,10 @@ type SearchProjection = {
   width: number;
   height: number;
   midpoint: { x: number; y: number };
+  networkPaths: string[];
   lines: Array<{
     id: string;
-    color: string;
-    start: { x: number; y: number };
-    end: { x: number; y: number };
+    path: string;
   }>;
 };
 
@@ -70,17 +69,40 @@ export function MapView({
     const updateProjection = () => {
       const mapContainer = map.getContainer();
       const projectedMidpoint = map.project(midpoint);
+      const spacing = Math.max(18, Math.min(30, mapContainer.clientWidth / 14));
+      const networkPaths: string[] = [];
+      for (let row = -3; row <= 3; row += 1) {
+        const y = projectedMidpoint.y + row * spacing;
+        const x = projectedMidpoint.x - spacing * 4;
+        networkPaths.push(`M ${x} ${y} h ${spacing * 1.5} l ${spacing * 0.5} ${row % 2 ? -6 : 6} h ${spacing} l ${spacing * 0.5} ${row % 2 ? 6 : -6} h ${spacing * 1.5}`);
+      }
+      for (let column = -4; column <= 4; column += 1) {
+        const x = projectedMidpoint.x + column * spacing;
+        const y = projectedMidpoint.y - spacing * 3;
+        networkPaths.push(`M ${x} ${y} v ${spacing} l ${column % 2 ? -6 : 6} ${spacing * 0.5} v ${spacing} l ${column % 2 ? 6 : -6} ${spacing * 0.5} v ${spacing}`);
+      }
+
       setSearchProjection({
         width: mapContainer.clientWidth,
         height: mapContainer.clientHeight,
         midpoint: { x: projectedMidpoint.x, y: projectedMidpoint.y },
-        lines: located.map((participant) => {
-          const projectedParticipant = map.project([participant.longitude, participant.latitude]);
+        networkPaths,
+        lines: located.map((participant, index) => {
+          const start = map.project([participant.longitude, participant.latitude]);
+          const end = projectedMidpoint;
+          const deltaX = end.x - start.x;
+          const deltaY = end.y - start.y;
+          const length = Math.max(1, Math.hypot(deltaX, deltaY));
+          const bend = Math.min(52, length * 0.12) * (index % 2 === 0 ? 1 : -1);
+          const normalX = -deltaY / length;
+          const normalY = deltaX / length;
+          const firstBendX = start.x + deltaX * 0.36 + normalX * bend;
+          const firstBendY = start.y + deltaY * 0.36 + normalY * bend;
+          const secondBendX = start.x + deltaX * 0.72 - normalX * bend * 0.45;
+          const secondBendY = start.y + deltaY * 0.72 - normalY * bend * 0.45;
           return {
             id: participant.id,
-            color: participant.color,
-            start: { x: projectedParticipant.x, y: projectedParticipant.y },
-            end: { x: projectedMidpoint.x, y: projectedMidpoint.y },
+            path: `M ${start.x} ${start.y} L ${firstBendX} ${firstBendY} L ${secondBendX} ${secondBendY} L ${end.x} ${end.y}`,
           };
         }),
       });
@@ -311,7 +333,7 @@ export function MapView({
   }, []);
 
   return (
-    <div className="map-shell">
+    <div className={`map-shell${isSearching ? " is-searching" : ""}`}>
       <div ref={containerRef} className="maplibre-live-map" role="region" aria-label="Room map with participant locations and ranked meet-up spots" />
       {isSearching && (
         <div className="search-map-overlay" role="status" aria-label="Finding the fairest spots">
@@ -322,27 +344,29 @@ export function MapView({
               viewBox={`0 0 ${searchProjection.width} ${searchProjection.height}`}
               preserveAspectRatio="none"
             >
+              {searchProjection.networkPaths.map((path, index) => (
+                <path
+                  key={`network-${index}`}
+                  className="search-network-road"
+                  d={path}
+                  style={{ animationDelay: `${index * 70}ms` }}
+                />
+              ))}
               {searchProjection.lines.map((line, index) => (
-                <line
+                <path
                   key={line.id}
-                  className="search-route-beam"
-                  x1={line.start.x}
-                  y1={line.start.y}
-                  x2={line.end.x}
-                  y2={line.end.y}
+                  className={`search-route-beam${index === 0 ? " search-route-focus" : ""}`}
+                  d={line.path}
                   pathLength="100"
-                  stroke={line.color}
                   style={{ animationDelay: `${index * 180}ms` }}
                 />
               ))}
-              <circle className="search-midpoint-ring" cx={searchProjection.midpoint.x} cy={searchProjection.midpoint.y} r="16" />
               <circle className="search-midpoint-core" cx={searchProjection.midpoint.x} cy={searchProjection.midpoint.y} r="5" />
             </svg>
           )}
-          <div className="search-radar" aria-hidden="true"><span /></div>
           <div className="search-map-label">
             <strong>Finding the fairest spots</strong>
-            <span>Searching places and comparing estimated drive times</span>
+            <span>Illustrative route search · comparing estimated drive times</span>
           </div>
         </div>
       )}

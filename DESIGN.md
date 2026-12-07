@@ -24,6 +24,7 @@ Use the OpenFreeMap Bright OpenStreetMap style for detailed, recognizable street
 | `--traffic-good-text` | `#22C55E` | `#15803D` | Accessible green text |
 | `--traffic-warn` | `#F59E0B` | `#D97706` | Moderate traffic |
 | `--traffic-bad` | `#EF4444` | `#DC2626` | Heavy traffic |
+| `--search-network` | `#3B82F6` | `#2563EB` | Blue street-network scan during search |
 | `--input-bg` | `rgba(255,255,255,0.08)` | `rgba(255,255,255,0.92)` | Form fields |
 | `--map-surface` | `#101A2B` | `#E8EEF4` | Map fallback and preview surface |
 | `--backdrop` | `rgba(0,0,0,0.72)` | `rgba(15,23,42,0.32)` | Modal backdrop |
@@ -77,7 +78,7 @@ Use Framer Motion. Keep every animation under 600 ms unless noted. All of them a
 | Screen change | Fade and 12 px slide | 250 ms, ease-out |
 | Map pin appears | Drop in with soft bounce, then a pulsing glow ring in the person's color | spring: stiffness 300, damping 18; glow loops every 2 s |
 | New person joins | Ripple spreads from their pin; avatar slides into the list | ripple 700 ms; slide 250 ms |
-| Finding spots (loading) | Radar sweep, participant-colored beams converge on the midpoint, and a pulse marks the shared center; show that Midway is searching places and comparing estimated drive times | sweep 1.6 s loop; beams trace 1.8 s loop; reduced motion stops both |
+| Finding spots (loading) | Darken the map, animate a blue road-network scan, and trace a green route toward the midpoint; label this as an illustration while Midway compares estimated drive times | network flow 4 s loop; route trace 2.2 s loop; reduced motion stops both |
 | Top 3 cards appear | Slide up one after another | spring: stiffness 260, damping 24; 80 ms stagger |
 | Fairness ring | Ring draws from 0 to its value; number counts up | 900 ms, ease-out |
 | Route line | Draws itself along the path when a card is selected | 700 ms |
